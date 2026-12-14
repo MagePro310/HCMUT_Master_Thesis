@@ -1,0 +1,158 @@
+\babel@toc {english}{}\relax 
+\babel@toc {english}{}\relax 
+\babel@toc {vietnamese}{}\relax 
+\babel@toc {english}{}\relax 
+\babel@toc {vietnamese}{}\relax 
+\babel@toc {english}{}\relax 
+\contentsline {chapter}{List of Abbreviations and Symbols}{xiii}{chapter*.2}%
+\contentsline {chapter}{\numberline {1}Introduction}{1}{chapter.1}%
+\contentsline {section}{\numberline {1.1}Context}{1}{section.1.1}%
+\contentsline {section}{\numberline {1.2}Problem statement}{2}{section.1.2}%
+\contentsline {section}{\numberline {1.3}Research questions}{3}{section.1.3}%
+\contentsline {section}{\numberline {1.4}Objectives and scope}{4}{section.1.4}%
+\contentsline {section}{\numberline {1.5}Contributions}{4}{section.1.5}%
+\contentsline {section}{\numberline {1.6}Thesis organisation}{6}{section.1.6}%
+\contentsline {chapter}{\numberline {2}Background}{7}{chapter.2}%
+\contentsline {section}{\numberline {2.1}Quantum circuits on NISQ hardware}{7}{section.2.1}%
+\contentsline {subsection}{\numberline {2.1.1}Circuits, shots and compilation}{7}{subsection.2.1.1}%
+\contentsline {subsection}{\numberline {2.1.2}Noise and quality metrics}{8}{subsection.2.1.2}%
+\contentsline {subsection}{\numberline {2.1.3}Execution time}{8}{subsection.2.1.3}%
+\contentsline {section}{\numberline {2.2}Classical scheduling theory}{8}{section.2.2}%
+\contentsline {section}{\numberline {2.3}Multi-programming}{9}{section.2.3}%
+\contentsline {section}{\numberline {2.4}Circuit cutting and quasi-probability decomposition}{10}{section.2.4}%
+\contentsline {section}{\numberline {2.5}Quantum clouds and hybrid HPC--quantum systems}{11}{section.2.5}%
+\contentsline {subsection}{\numberline {2.5.1}The quantum cloud execution model}{11}{subsection.2.5.1}%
+\contentsline {subsection}{\numberline {2.5.2}Resource management in HPC}{11}{subsection.2.5.2}%
+\contentsline {subsection}{\numberline {2.5.3}Integrating QPUs into HPC}{11}{subsection.2.5.3}%
+\contentsline {chapter}{\numberline {3}Related Work}{13}{chapter.3}%
+\contentsline {section}{\numberline {3.1}Review method}{13}{section.3.1}%
+\contentsline {paragraph}{Sources and search string.}{13}{paragraph*.3}%
+\contentsline {paragraph}{Inclusion criteria.}{13}{paragraph*.4}%
+\contentsline {paragraph}{Scope.}{14}{paragraph*.5}%
+\contentsline {paragraph}{Outcome.}{14}{paragraph*.6}%
+\contentsline {section}{\numberline {3.2}Taxonomy}{14}{section.3.2}%
+\contentsline {section}{\numberline {3.3}Review of the main groups of works}{15}{section.3.3}%
+\contentsline {subsection}{\numberline {3.3.1}Group A -- Multi-programming and mapping on a single QPU}{15}{subsection.3.3.1}%
+\contentsline {subsection}{\numberline {3.3.2}Group B -- Scheduling on QPU clusters: heuristics and optimisation}{16}{subsection.3.3.2}%
+\contentsline {paragraph}{Heuristics and exact optimisation.}{16}{paragraph*.7}%
+\contentsline {paragraph}{Multi-objective orchestration systems.}{16}{paragraph*.8}%
+\contentsline {subsection}{\numberline {3.3.3}Group C -- Reinforcement-learning-based scheduling}{17}{subsection.3.3.3}%
+\contentsline {subsection}{\numberline {3.3.4}Group D -- Scheduling with circuit cutting and distributed execution}{17}{subsection.3.3.4}%
+\contentsline {section}{\numberline {3.4}Simulation tools and evaluation frameworks}{18}{section.3.4}%
+\contentsline {section}{\numberline {3.5}Comparative summary}{19}{section.3.5}%
+\contentsline {section}{\numberline {3.6}Research gaps and positioning}{26}{section.3.6}%
+\contentsline {paragraph}{G1 -- No common comparison platform.}{26}{paragraph*.11}%
+\contentsline {paragraph}{G2 -- Inconsistent metrics.}{26}{paragraph*.12}%
+\contentsline {paragraph}{G3 -- System level and circuit level are disconnected.}{26}{paragraph*.13}%
+\contentsline {paragraph}{G4 -- The static problem has not been isolated.}{26}{paragraph*.14}%
+\contentsline {paragraph}{G5 -- Reproducibility.}{26}{paragraph*.15}%
+\contentsline {paragraph}{Positioning of this thesis.}{26}{paragraph*.16}%
+\contentsline {chapter}{\numberline {4}Problem Formulation}{28}{chapter.4}%
+\contentsline {section}{\numberline {4.1}Job and machine model}{28}{section.4.1}%
+\contentsline {section}{\numberline {4.2}Circuit cutting}{29}{section.4.2}%
+\contentsline {paragraph}{Cut placement.}{29}{paragraph*.17}%
+\contentsline {paragraph}{Subexperiments and the cut budget.}{30}{paragraph*.18}%
+\contentsline {paragraph}{Wire cutting.}{30}{paragraph*.19}%
+\contentsline {paragraph}{Sampling cost and shots.}{30}{paragraph*.20}%
+\contentsline {section}{\numberline {4.3}Schedule and constraints}{31}{section.4.3}%
+\contentsline {section}{\numberline {4.4}Objectives and dominance}{33}{section.4.4}%
+\contentsline {paragraph}{Pareto front between algorithms.}{33}{paragraph*.21}%
+\contentsline {paragraph}{Complexity.}{34}{paragraph*.22}%
+\contentsline {section}{\numberline {4.5}A lower bound on the makespan}{34}{section.4.5}%
+\contentsline {chapter}{\numberline {5}Evaluated Algorithms}{36}{chapter.5}%
+\contentsline {section}{\numberline {5.1}Overview and common interface}{36}{section.5.1}%
+\contentsline {section}{\numberline {5.2}Base heuristics}{38}{section.5.2}%
+\contentsline {subsection}{\numberline {5.2.1}First Fit Decreasing (\textsf {FFD})}{38}{subsection.5.2.1}%
+\contentsline {subsection}{\numberline {5.2.2}\textsf {FFD\_v2}: proactive cutting of every job}{38}{subsection.5.2.2}%
+\contentsline {subsection}{\numberline {5.2.3}\textsf {Adaptive\_FFD}: cutting to fill spare capacity}{39}{subsection.5.2.3}%
+\contentsline {subsection}{\numberline {5.2.4}Longest Processing Time first (\textsf {LPT})}{39}{subsection.5.2.4}%
+\contentsline {section}{\numberline {5.3}Reference policies}{40}{section.5.3}%
+\contentsline {section}{\numberline {5.4}Tier 1: batch schedulers for QPU clusters}{41}{section.5.4}%
+\contentsline {subsection}{\numberline {5.4.1}\textsf {QGroup}}{41}{subsection.5.4.1}%
+\contentsline {subsection}{\numberline {5.4.2}\textsf {CutAndShoot}}{42}{subsection.5.4.2}%
+\contentsline {subsection}{\numberline {5.4.3}Other Tier 1 algorithms}{43}{subsection.5.4.3}%
+\contentsline {paragraph}{\textsf {QuFlex}.}{43}{paragraph*.26}%
+\contentsline {paragraph}{\textsf {MILQ}.}{44}{paragraph*.27}%
+\contentsline {paragraph}{\textsf {SCIM\_MILQ\_Meta} and \textsf {SCIM\_MILQ\_RL}.}{44}{paragraph*.28}%
+\contentsline {paragraph}{\textsf {QCOEM}.}{44}{paragraph*.29}%
+\contentsline {paragraph}{\textsf {ResourceAware}.}{45}{paragraph*.30}%
+\contentsline {paragraph}{\textsf {FidelityGNN}.}{45}{paragraph*.31}%
+\contentsline {paragraph}{\textsf {FitCut}.}{45}{paragraph*.32}%
+\contentsline {paragraph}{\textsf {NoTaDS}.}{46}{paragraph*.33}%
+\contentsline {section}{\numberline {5.5}Tier 2: online schedulers given the whole batch}{46}{section.5.5}%
+\contentsline {paragraph}{\textsf {Qonductor}.}{46}{paragraph*.34}%
+\contentsline {paragraph}{\textsf {QOS}.}{46}{paragraph*.35}%
+\contentsline {paragraph}{\textsf {Ravi}.}{47}{paragraph*.36}%
+\contentsline {paragraph}{\textsf {Appel}.}{47}{paragraph*.37}%
+\contentsline {paragraph}{\textsf {DRLQ} and \textsf {QFOR}.}{47}{paragraph*.38}%
+\contentsline {section}{\numberline {5.6}Training of the learned algorithms}{47}{section.5.6}%
+\contentsline {chapter}{\numberline {6}Benchmarking Framework}{50}{chapter.6}%
+\contentsline {section}{\numberline {6.1}Three-phase evaluation pipeline}{50}{section.6.1}%
+\contentsline {subsection}{\numberline {6.1.1}Phase 1 -- Input}{50}{subsection.6.1.1}%
+\contentsline {subsection}{\numberline {6.1.2}Phase 2 -- Scheduling}{51}{subsection.6.1.2}%
+\contentsline {subsection}{\numberline {6.1.3}Phase 3 -- Execution}{51}{subsection.6.1.3}%
+\contentsline {paragraph}{Shot splitting.}{52}{paragraph*.40}%
+\contentsline {paragraph}{Children and reconstruction.}{52}{paragraph*.41}%
+\contentsline {section}{\numberline {6.2}Crosstalk model}{53}{section.6.2}%
+\contentsline {section}{\numberline {6.3}Fair and reproducible comparison}{53}{section.6.3}%
+\contentsline {section}{\numberline {6.4}Metrics}{54}{section.6.4}%
+\contentsline {section}{\numberline {6.5}Implementation}{56}{section.6.5}%
+\contentsline {chapter}{\numberline {7}Experimental Design and Results}{58}{chapter.7}%
+\contentsline {section}{\numberline {7.1}Backends}{58}{section.7.1}%
+\contentsline {section}{\numberline {7.2}Workloads}{58}{section.7.2}%
+\contentsline {section}{\numberline {7.3}Scenario matrix}{59}{section.7.3}%
+\contentsline {section}{\numberline {7.4}Mapping research questions to experiments}{60}{section.7.4}%
+\contentsline {section}{\numberline {7.5}Statistical analysis}{61}{section.7.5}%
+\contentsline {paragraph}{Comparing many algorithms.}{61}{paragraph*.45}%
+\contentsline {paragraph}{Ties.}{61}{paragraph*.46}%
+\contentsline {paragraph}{Missing runs.}{62}{paragraph*.47}%
+\contentsline {paragraph}{Planned pairwise comparisons.}{62}{paragraph*.48}%
+\contentsline {paragraph}{Correlations.}{62}{paragraph*.49}%
+\contentsline {section}{\numberline {7.6}Experimental environment}{63}{section.7.6}%
+\contentsline {section}{\numberline {7.7}Pilot results}{63}{section.7.7}%
+\contentsline {subsection}{\numberline {7.7.1}RQ1: time performance}{65}{subsection.7.7.1}%
+\contentsline {paragraph}{Waiting time favours cutting algorithms.}{65}{paragraph*.53}%
+\contentsline {subsection}{\numberline {7.7.2}RQ2: fidelity, cutting overhead and crosstalk}{66}{subsection.7.7.2}%
+\contentsline {paragraph}{Fidelity.}{66}{paragraph*.56}%
+\contentsline {paragraph}{Cutting overhead.}{67}{paragraph*.57}%
+\contentsline {paragraph}{Utilisation is a misleading objective.}{68}{paragraph*.58}%
+\contentsline {paragraph}{Trade-off.}{68}{paragraph*.59}%
+\contentsline {paragraph}{Crosstalk sensitivity.}{68}{paragraph*.60}%
+\contentsline {subsection}{\numberline {7.7.3}RQ3: decision latency}{69}{subsection.7.7.3}%
+\contentsline {subsection}{\numberline {7.7.4}RQ5: queue and cutting policies}{69}{subsection.7.7.4}%
+\contentsline {section}{\numberline {7.8}Full experiment results}{70}{section.7.8}%
+\contentsline {subsection}{\numberline {7.8.1}RQ1: time performance on S1--S4}{70}{subsection.7.8.1}%
+\contentsline {subsection}{\numberline {7.8.2}RQ2: fidelity, overhead and crosstalk}{70}{subsection.7.8.2}%
+\contentsline {subsection}{\numberline {7.8.3}RQ3: scalability}{71}{subsection.7.8.3}%
+\contentsline {subsection}{\numberline {7.8.4}RQ4: workload sensitivity}{71}{subsection.7.8.4}%
+\contentsline {subsection}{\numberline {7.8.5}RQ5: queue policy, cutting policy and cut type}{71}{subsection.7.8.5}%
+\contentsline {chapter}{\numberline {8}Discussion}{72}{chapter.8}%
+\contentsline {section}{\numberline {8.1}Summary of findings}{72}{section.8.1}%
+\contentsline {section}{\numberline {8.2}No algorithm dominates}{73}{section.8.2}%
+\contentsline {section}{\numberline {8.3}Algorithm-selection guidelines}{74}{section.8.3}%
+\contentsline {section}{\numberline {8.4}Implications for quantum cloud and hybrid HPC--quantum operators}{74}{section.8.4}%
+\contentsline {section}{\numberline {8.5}Decision cost of the learned algorithms}{75}{section.8.5}%
+\contentsline {section}{\numberline {8.6}Lessons on evaluation methodology}{75}{section.8.6}%
+\contentsline {section}{\numberline {8.7}Threats to validity}{76}{section.8.7}%
+\contentsline {subsection}{\numberline {8.7.1}Internal validity}{76}{subsection.8.7.1}%
+\contentsline {subsection}{\numberline {8.7.2}External validity}{77}{subsection.8.7.2}%
+\contentsline {subsection}{\numberline {8.7.3}Construct validity}{77}{subsection.8.7.3}%
+\contentsline {chapter}{\numberline {9}Towards a Hybrid HPC--Quantum Resource Scheduling System (Phase 2)}{79}{chapter.9}%
+\contentsline {section}{\numberline {9.1}Goals and requirements}{79}{section.9.1}%
+\contentsline {section}{\numberline {9.2}System architecture}{80}{section.9.2}%
+\contentsline {section}{\numberline {9.3}Scheduling in the hybrid system}{81}{section.9.3}%
+\contentsline {section}{\numberline {9.4}Runtime estimation}{81}{section.9.4}%
+\contentsline {section}{\numberline {9.5}Evaluation plan}{81}{section.9.5}%
+\contentsline {section}{\numberline {9.6}Work plan}{82}{section.9.6}%
+\contentsline {chapter}{\numberline {10}Conclusion}{83}{chapter.10}%
+\contentsline {section}{\numberline {10.1}Summary}{83}{section.10.1}%
+\contentsline {section}{\numberline {10.2}Limitations}{84}{section.10.2}%
+\contentsline {section}{\numberline {10.3}Future work}{84}{section.10.3}%
+\contentsline {chapter}{\numberline {A}Reproducing the Experiments}{95}{appendix.A}%
+\contentsline {section}{\numberline {A.1}Environment}{95}{section.A.1}%
+\contentsline {section}{\numberline {A.2}Running the experiment suites}{95}{section.A.2}%
+\contentsline {section}{\numberline {A.3}Thesis figures and tables}{96}{section.A.3}%
+\contentsline {section}{\numberline {A.4}Single runs}{96}{section.A.4}%
+\contentsline {chapter}{\numberline {B}Dataset Details}{98}{appendix.B}%
+\contentsline {chapter}{\numberline {C}Extending the Benchmark with a New Algorithm}{100}{appendix.C}%
+\contentsline {chapter}{\numberline {D}Fidelity of the Re-implementations}{102}{appendix.D}%

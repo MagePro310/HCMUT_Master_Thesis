@@ -1,0 +1,73 @@
+\newpage
+\chapter*{List of Abbreviations and Symbols}
+\addcontentsline{toc}{chapter}{List of Abbreviations and Symbols}
+
+\section*{Abbreviations}
+\begin{longtable}{@{}p{0.2\textwidth}p{0.75\textwidth}@{}}
+\toprule
+\textbf{Abbreviation} & \textbf{Meaning} \\
+\midrule
+\endhead
+ALAP & As Late As Possible (instruction scheduling) \\
+BILP & Binary Integer Linear Program \\
+CLOPS & Circuit Layer Operations Per Second \\
+CNOT, CX & Controlled-NOT two-qubit gate \\
+DES & Discrete-Event Simulation \\
+DJ & Deutsch--Jozsa algorithm \\
+DP & Dynamic Programming \\
+DQC & Distributed Quantum Computing \\
+DQN & Deep Q-Network \\
+EPST & Estimated Probability of a Successful Trial \\
+ESP & Estimated Success Probability \\
+FFD & First Fit Decreasing \\
+GHZ & Greenberger--Horne--Zeilinger state \\
+GNN & Graph Neural Network \\
+HPC & High-Performance Computing \\
+ILP / MILP & (Mixed-)Integer Linear Programming \\
+LB & Lower Bound (on the makespan) \\
+LO / LOCC & Local Operations / Local Operations and Classical Communication \\
+LPT & Longest Processing Time first \\
+MQT & Munich Quantum Toolkit \\
+NISQ & Noisy Intermediate-Scale Quantum \\
+NSGA-II & Non-dominated Sorting Genetic Algorithm II \\
+PPO & Proximal Policy Optimization \\
+PST & Probability of a Successful Trial \\
+QFT & Quantum Fourier Transform \\
+QFT-E & QFT applied to a GHZ (entangled) state \\
+QPD & Quasi-Probability Decomposition \\
+QPU & Quantum Processing Unit \\
+RL & Reinforcement Learning \\
+RQ & Research Question \\
+VQA / VQE & Variational Quantum Algorithm / Eigensolver \\
+\bottomrule
+\end{longtable}
+
+\section*{Symbols}
+\begin{longtable}{@{}p{0.2\textwidth}p{0.75\textwidth}@{}}
+\toprule
+\textbf{Symbol} & \textbf{Meaning} \\
+\midrule
+\endhead
+$\Jset$, $n$ & Set of jobs (circuits) and its size \\
+$\Mset$, $m$ & Set of machines (QPUs) and its size \\
+$q_j$, $s_j$ & Number of qubits and number of shots of job $j$ \\
+$Q_k$ & Qubit capacity of machine $k$ \\
+$B_{k,\ell}$ & The $\ell$-th batch executed on machine $k$ \\
+$p_{k,\ell}$ & Virtual duration of batch $B_{k,\ell}$ \\
+$\tau^{\mathrm{rep}}_k$ & Repetition delay between two shots on machine $k$ (\texttt{rep\_delay}) \\
+$\gamma_j$, $\Gamma$ & Sampling overhead of job $j$; total over all jobs \\
+$\gamma_e$, $\rho_e$ & Sampling overhead and number of QPD terms of one cut ($9$, $6$ for a CNOT; $16$, $8$ for a wire) \\
+$\rho_j$ & Number of QPD subexperiments a cut subcircuit runs \\
+$\rho_{\max}$ & Cut budget (maximum subexperiments per subcircuit, default $216$) \\
+$\gamma_{\max}$ & Overhead threshold of \algo{Adaptive\_FFD} \\
+$\kappa$ & Crosstalk factor (error multiplier of simultaneous neighbouring gates) \\
+$\cmax$ & Makespan \\
+$\overline{T}$, $\overline{W}$ & Mean turnaround time, mean waiting time \\
+$\overline{F}$ & Qubit-weighted mean Hellinger fidelity \\
+$\omega_{k,\ell}$, $\Omega$ & Logical qubit-seconds occupied by batch $B_{k,\ell}$; total over all batches \\
+$\mathrm{LB}$, $\Omega_0$ & Lower bound on the makespan; its minimal qubit-seconds term \\
+$U$ & Cluster qubit utilisation \\
+$X$ & Crosstalk exposure \\
+$L$ & Scheduling (decision) latency \\
+\bottomrule
+\end{longtable}

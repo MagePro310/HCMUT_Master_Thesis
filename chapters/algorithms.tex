@@ -1,0 +1,202 @@
+\newpage
+
+\chapter{Evaluated Algorithms}
+\label{chap:algorithms}
+
+\section{Overview and common interface}
+\label{sec:algorithms}
+
+Thirty-two algorithms are evaluated, in four groups (\cref{tab:algos}). The \emph{base} group contains four heuristics of the framework itself (\algo{FFD}, two variants with cutting, and \algo{LPT}). The \emph{reference} group contains eleven policies that the original papers use as baselines. \emph{Tier~1} contains eleven algorithms from works that solve exactly the problem of this thesis, i.e.\ scheduling a batch of jobs on a cluster of independent heterogeneous QPUs ($D1\in\{T,W\}$ and $D2=C$ in \cref{tab:lit}; for the works of type W, each window or round is such a batch problem). \emph{Tier~2} contains six online schedulers for the same cluster model; they receive the whole batch at time $0$ in arrival order. In total, 17 algorithms are re-implemented from 16 published works. Each was re-implemented from the paper and, where available, from the authors' code; every value the paper leaves open and every deviation is recorded in the source code, summarised below and collected in \cref{tab:fidelity} (\cref{app:fidelity}).
+
+\label{sec:alg-interface}
+All algorithms share one interface: the input is the set of jobs and the set of machines, and the output is a machine assignment and a dispatch order for every job, possibly with some jobs replaced by their children if the algorithm decides to cut. Before any algorithm is called, every job larger than the largest machine is cut according to the configured mandatory cutting policy, so that all algorithms receive the same input. In the implementation, an algorithm is a class registered under a unique name, whose \texttt{execute(jobs, machines)} method returns the jobs to run; adding a new algorithm requires no change to the framework (\cref{app:extending}).
+
+\begin{landscape}
+\begin{table}[p]
+\centering
+\caption[Characteristics of the evaluated algorithms]{Characteristics of the evaluated algorithms. Group: B = base, R = reference, T1 = Tier~1 (batch, heterogeneous QPU cluster), T2 = Tier~2 (online, given the whole batch). Family: H = heuristic, E = exact optimisation, M = metaheuristic, R = reinforcement learning. $n$: number of jobs, $m$: number of machines, $V$: number of bin-packing rounds. D1CPS: depth-1 circuit layers per second, estimated from the two-qubit gate and measurement durations and the repetition delay.}
+\label{tab:algos}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lc>{\raggedright\arraybackslash}p{45mm}>{\raggedright\arraybackslash}p{45mm}>{\raggedright\arraybackslash}p{28mm}>{\raggedright\arraybackslash}p{24mm}l@{}}
+\toprule
+Algorithm & Group & Family / method & Proactive cut & Estimates used & Multi-programs & Decision cost \\
+\midrule
+\algo{FFD} & B & H: bin packing & No & Rough duration & By bin & $O(n\,mV)$ \\
+\algo{FFD\_v2} & B & H: bin packing & Every root job & Rough duration & By bin & $O(n\,mV)$ + cutting \\
+\algo{Adaptive\_FFD} & B & H: bin packing & To fill spare capacity, $\gamma\le\gamma_{\max}$ & Rough duration & By bin & $O(n\,mV)$ + cutting \\
+\algo{LPT} & B & H: list scheduling & No & Rough duration & No & $O(n\log n + nm)$ \\
+\midrule
+\algo{Greedy} & R & H: earliest free machine & No & Calibration & No & $O(nm)$ \\
+\algo{Random} & R & Uniform random machine & No & None & No & $O(nm)$ \\
+\algo{RoundRobin} & R & Round robin & No & None & No & $O(nm)$ \\
+\algo{ParallelRoundRobin} & R & H: fill free machine up to $75\%$ & No & Calibration & By batch & $O(n^2 m)$ \\
+\algo{BestFidelity} & R & Highest estimated fidelity & No & Calibration & No & $O(nm)$ \\
+\algo{SEF} & R & Smallest device error & No & Calibration & No & $O(nm)$ \\
+\algo{FDF} & R & Fastest gates & No & Calibration & No & $O(nm)$ \\
+\algo{QuCloudPlus} & R & H: fitness-based pairing, EPST threshold & No & Calibration & By batch & $O(n^2 m)$ compilations \\
+\algo{Vanilla} & R & Whole circuit on one machine & No & None & By queue & $O(nm)$ \\
+\algo{CutOnly} & R & Cut, all fragments on one machine & Every root job & None & By queue & $O(nm)$ + cutting \\
+\algo{ShotwiseOnly} & R & Split shots over machines & No & None & By queue & $O(nm)$ \\
+\midrule
+\algo{QGroup}~\cite{orenstein2024qgroup} & T1 & E: DP + MILP & No & Calibration & By workload & $O(n^3)$ + MILP \\
+\algo{QuFlex}~\cite{kulkarni2025quflex} & T1 & E: DP + MILP & Fill free slots if makespan drops & Calibration & By workload & $O(n)$ schedulings \\
+\algo{MILQ}~\cite{seitz2023milq} & T1 & E: time-indexed MILP & No & Calibration & By time step & MILP, $\le 300$\,s \\
+\algo{SCIM\_MILQ\_Meta}~\cite{seitz2024scimmilq} & T1 & M: scatter search & By cut scheme & Calibration & By timeslot & $100$ iterations \\
+\algo{SCIM\_MILQ\_RL}~\cite{seitz2024scimmilq} & T1 & R: PPO schedule editing & Cut action & Calibration & By timeslot & $\le 1000$ inference steps \\
+\algo{QCOEM}~\cite{pham2026qcoem} & T1 & M: NSGA-II & No & Calibration & No & $300\times\le 1000$ generations \\
+\algo{ResourceAware}~\cite{howe2026resource} & T1 & H: scoring of three plans & Plans B/C & Calibration & By slot & $O(nm)$ per plan \\
+\algo{FidelityGNN}~\cite{fulginiti2026fidelity} & T1 & H: GNN-predicted fidelity & No & GNN & No & $O(nm)$ + GNN inference \\
+\algo{CutAndShoot}~\cite{bisicchia2026cutshoot} & T1 & H: cutting + shot distribution & Every root job & None & By queue & $O(nm)$ + cutting \\
+\algo{NoTaDS}~\cite{bhoumik2023notads} & T1 & E: two ILPs & Every root job, halves & Calibration & No & 2 ILPs, $\le 60$\,s each \\
+\algo{FitCut}~\cite{kan2024fitcut} & T1 & H: communities + bottom-up merge & Wire re-cut of oversized jobs & Qubit counts & No & Louvain + local search \\
+\midrule
+\algo{Qonductor}~\cite{giortamis2025qonductor} & T2 & M: NSGA-II & No & Calibration & No & $100\times\le 1000$ generations \\
+\algo{QOS}~\cite{giortamis2025qos} & T2 & H: pairing + balancing & No & Calibration & Pairs & $O(n^2 + nm)$ \\
+\algo{Ravi}~\cite{ravi2021adaptive} & T2 & H: utility score & No & Calibration & No & $O(nm)$ \\
+\algo{Appel}~\cite{appel2026transpilation} & T2 & H: ESP threshold & No & Calibration & No & $O(nm)$ \\
+\algo{DRLQ}~\cite{nguyen2024drlq} & T2 & R: Rainbow DQN & No & Layer rate (D1CPS) & No & $O(n)$ inference \\
+\algo{QFOR}~\cite{nguyen2026qfor} & T2 & R: PPO & No & Calibration & No & $O(n)$ inference \\
+\bottomrule
+\end{tabular}
+\end{table}
+\end{landscape}
+
+\section{Base heuristics}
+\label{sec:alg-base}
+
+\subsection{First Fit Decreasing (\algo{FFD})}
+\algo{FFD} treats each machine as a sequence of bins of capacity $Q_k$; the $v$-th bin of machine $k$ is the $v$-th batch on that machine. Jobs are sorted by decreasing $q_j$, with ties kept in input order. Each job goes into the first open bin with enough room, including bins of earlier rounds. If no bin fits, a new round with one empty bin per machine is opened. After packing, non-empty bins are ordered by their estimated start time: bins on the same machine run sequentially, and the duration of a bin is that of its longest job. Dispatch orders follow this order, and each job depends on the jobs of the previous bin on the same machine, which acts as a barrier between batches. \algo{FFD} ignores arrival times and priorities (\cref{alg:ffd}).
+
+\begin{algorithm}[t]
+\caption{\algo{FFD} for a QPU cluster}
+\label{alg:ffd}
+\KwIn{Jobs $\Jset$ with sizes $q_j$; machines $\Mset$ with capacities $Q_k$}
+\KwOut{Assigned machine and dispatch order of every job}
+$L \gets$ $\Jset$ sorted by decreasing $q_j$ (stable)\;
+$\mathcal{B}\gets\{\text{empty bin}(k,0) : k\in\Mset\}$; $r\gets 0$\;
+\ForEach{$j\in L$}{
+  $b\gets$ first open bin in $\mathcal{B}$ with $Q_b - u_b \ge q_j$\;
+  \If{$b = \varnothing$}{
+    $r\gets r+1$; add $\{\text{empty bin}(k,r) : k\in\Mset\}$ to $\mathcal{B}$\;
+    $b\gets$ first bin of round $r$ with $Q_b\ge q_j$\;
+  }
+  place $j$ in $b$; $u_b\gets u_b+q_j$\;
+}
+estimate the start time of each bin on each machine; sort bins by start time\;
+assign machines, dispatch orders and barriers between consecutive bins\;
+\end{algorithm}
+
+\subsection{\algo{FFD\_v2}: proactive cutting of every job}
+\algo{FFD\_v2} adds a pre-processing step before \algo{FFD}: every root job with at least two qubits is cut, with the largest machine as target. A job that already fits is split into two halves of roughly equal size by default. Smaller children pack more densely, at the price of a higher total sampling overhead and a reconstruction step for every parent. \algo{FFD\_v2} is the upper bound of proactive cutting, used to quantify the cost of a ``cut as much as possible'' strategy.
+
+\subsection{\algo{Adaptive\_FFD}: cutting to fill spare capacity}
+\algo{Adaptive\_FFD} cuts only when the cut actually fills spare capacity (\cref{alg:adaptive}). Each job is first tried whole in an open bin. If it does not fit, the algorithm finds the open bin with the largest spare capacity $0 < Q_b-u_b < q_j$, estimates the overhead $\gamma$ of the partition $(Q_b-u_b,\; q_j-Q_b+u_b)$, and cuts only if $\gamma\le\gamma_{\max}$ (default $\gamma_{\max}=81$, i.e.\ at most two cuts). The first child fills the bin; the remainder goes back to the waiting list, which is re-sorted by decreasing size. Children are never cut again. Conceptually, \algo{Adaptive\_FFD} is close to QuFlex in that it cuts only to fill spare capacity under a sampling-cost limit, but it is based on bin packing instead of dynamic programming.
+
+\begin{algorithm}[t]
+\caption{Placement step of \algo{Adaptive\_FFD}}
+\label{alg:adaptive}
+\KwIn{Job $j$; open bins $\mathcal{B}$; threshold $\gamma_{\max}$}
+\eIf{$\exists\, b\in\mathcal{B}: Q_b-u_b\ge q_j$}{place $j$ whole in the first such bin $b$\;}{
+  $\mathcal{C}\gets\{b\in\mathcal{B} : 0 < Q_b-u_b < q_j\}$\;
+  \If{$j$ is a root job \textbf{and} $\mathcal{C}\neq\varnothing$}{
+    $b^\star\gets\arg\max_{b\in\mathcal{C}} (Q_b-u_b)$; $\delta\gets Q_{b^\star}-u_{b^\star}$\;
+    \If{$\hat\gamma\bigl(j,(\delta, q_j-\delta)\bigr)\le\gamma_{\max}$}{
+      cut $j\to(j_A,j_B)$; place $j_A$ in $b^\star$; return $j_B$ to the waiting list\;
+      \Return\;
+    }
+  }
+  open a new round of bins and place $j$ whole\;
+}
+\end{algorithm}
+
+\subsection{Longest Processing Time first (\algo{LPT})}
+\algo{LPT} applies Graham's rule~\cite{graham1969bounds}. Jobs are sorted by decreasing estimated duration $\hat p_j$, proportional to $\mathrm{depth}(C_j)\cdot s_j\cdot \rho_j$, where $\rho_j$ is the number of subexperiments the job runs (\cref{sec:problem-cutting}; $\rho_j=6^{c}$ for a subcircuit with $c$ cut CNOTs, $\rho_j=1$ for an uncut job). The estimate is computed on the original circuit before compilation and excludes the repetition delay: algorithms only use information available before compilation, while the actual durations are computed by the framework with \cref{eq:duration}. Each job goes to the machine with the earliest cumulative finish time among those with enough capacity. Following the $P\|\cmax$ model, each machine processes one job at a time: each job depends on the previous job on the same machine, so the \algo{LPT} schedule is a sequential chain per machine. Since the execution phase honours the schedule's constraints exactly, \algo{LPT} never multi-programs. In this study it is the \emph{no-multi-programming} baseline that isolates the makespan benefit and the fidelity cost of multi-programming in the other algorithms. \algo{LPT} does not cut proactively.
+
+\section{Reference policies}
+\label{sec:reference}
+
+The following eleven policies are not the contribution of any evaluated work; they are the baselines that the original papers compare against (\cref{tab:setup,tab:baselines}). Including them in the same experiments makes it possible to check each paper's claim against its own baselines on the workloads of this thesis. Papers usually define a baseline in one sentence; when several papers use the same rule under different names, it is merged into one policy.
+\begin{itemize}
+  \item \algo{Greedy}: the machine with enough capacity that becomes free first, its free time advanced by the job's duration from \cref{eq:duration}. This is the Greedy of DRLQ, the First Available Node of QFOR, the Only-WT of Ravi et al., the Sequential Round Robin of QuFlex, the FCFS of Qonductor and the shortest-queue balancer of Appel.
+  \item \algo{Random}: a machine with enough capacity chosen uniformly at random with a fixed seed (QCOEM, DRLQ, Appel).
+  \item \algo{RoundRobin}: machines in turn, skipping those without enough capacity (QCOEM, DRLQ, QFOR; the $w=0$ case of FidelityGNN).
+  \item \algo{ParallelRoundRobin} (QuFlex): the next free machine takes as many jobs as possible within $75\%$ of its qubits and runs them together as one batch; a job wider than the limit but fitting the machine runs alone.
+  \item \algo{BestFidelity}: the machine with the highest estimated success probability for the job, ignoring load. This is the Only-Fid of Ravi et al., the Oracle of FidelityGNN, and ``run the whole circuit on the best device'' of NoTaDS and Cut\&Shoot.
+  \item \algo{SEF} (Smallest Error First of QFOR; ``highest device fidelity'' of Appel): the machine with the smallest mean gate error, independent of the job.
+  \item \algo{FDF} (Fastest Duration First of QFOR): the machine with the shortest mean gate duration.
+  \item \algo{QuCloudPlus}: the scheduler of QuCloud+~\cite{liu2024qucloudplus} (Alg.~6) as QGroup and QuFlex use it as a baseline, i.e.\ with a $75\%$ qubit limit instead of a job-count limit: the next free machine takes the head of the queue and candidates ranked by the fitness $1/(q\cdot S(|\Delta\mathrm{depth}|))$, each candidate being added only if no job loses more than $\varepsilon=0.15$ EPST compared with running alone (the value with the best throughput in the paper). QuCloud+'s own qubit mapping is not reproduced; every algorithm uses the same compiler.
+  \item \algo{Vanilla}, \algo{CutOnly}, \algo{ShotwiseOnly}: the three baselines of Cut\&Shoot, i.e.\ \algo{CutAndShoot} with both cutting and shot splitting disabled, with only shot splitting, or with only cutting; without shot splitting, the job (or all its fragments) runs on the least loaded machine.
+\end{itemize}
+Except for \algo{ParallelRoundRobin}, \algo{QuCloudPlus} and the three Cut\&Shoot baselines, each machine runs one job at a time in arrival order; only \algo{CutOnly} cuts proactively. If an algorithm does not beat \algo{Random} on a metric, the information it uses brings no benefit for that metric on the workload considered.
+
+\section{Tier 1: batch schedulers for QPU clusters}
+\label{sec:alg-tier1}
+
+In what follows, ``calibration'' means that an estimate is computed on the circuit compiled for each machine, exactly as the framework compiles it for execution, from the backend's calibration data: the success probability is the product of $(1-\varepsilon)$ over all operations, and the duration is the execution time of \cref{eq:duration} unless the original paper defines it differently.
+
+\subsection{\algo{QGroup}}
+\algo{QGroup}~\cite{orenstein2024qgroup} has four steps:
+\begin{enumerate}
+  \item partition the jobs into groups with similar \emph{per-shot duration} by a rod-cutting style dynamic program over the duration-sorted job list. The dissimilarity function $\max T/\min T - 1 - 1/(1+e^{\Delta})$ encourages spreading jobs evenly over machines, with a cost $\alpha$ for every single-job group; the complexity is $O(n^3)$ time and $O(n^2)$ memory. The rationale is measurement synchronisation: every shot of a workload lasts as long as its slowest circuit;
+  \item for each group, solve a binary integer program over bins of $\delta$ shots ($\delta$ is the greatest common divisor of the shot counts) such that the qubits in each bin do not exceed $\eta Q_k$ and each job runs contiguously for exactly its number of bins, with the objective $\mu\,\bar{T}\delta\,O_1 + d\,O_2$, where $O_1$ is the number of non-empty bins and $O_2$ the number of workload changes;
+  \item assign each group to the machine minimising $t_f - \ln \min_j \mathrm{EPST}_j$ in queue order, where $t_f$ is the expected finish time, then re-partition for the remaining machines and finally compress the groups on each machine;
+  \item merge machines of the same type so that the schedule is computed once per type.
+\end{enumerate}
+The implementation follows the models of the original paper. The per-shot duration $T_j$ of a job on a machine type is the sum of the calibrated durations of all its gates and measurements after compilation for that machine (Sec.~V-A of the paper), and $\mu=0.748$, $d=1.8$\,s are the two regression parameters the paper measured on IBM Kyoto and Osaka. Fidelity is evaluated with EPST as defined by QuCloud+~\cite{liu2024qucloudplus}: the product of $(1-\varepsilon)$ over all gates and measurements of the job, on the physical qubits it receives when compiled together with the other jobs of its workload; a job that spans several workloads takes the minimum. The execution phase follows the schedule matrix $X$ of the integer program exactly: each workload (a run of consecutive bins with the same job set) is a batch, the workloads on a machine run sequentially, and a job spanning several workloads is split into the corresponding shot shards whose results are merged. Three adaptations are needed: (i) $\alpha=0.25$ as in the paper but $\eta=1$ instead of $0.75$, because most machines have only $5$ qubits (the largest has $7$) and $\eta=0.75$ would exclude every $4$--$5$-qubit job on a $5$-qubit machine, and every $6$--$7$-qubit job on the $7$-qubit one, that the other algorithms do run (the cost of using every qubit still shows through the framework's crosstalk model); (ii) a cut child runs $\rho_j$ subexperiments per shot, so its $T_j$ is multiplied by $\rho_j$; (iii) the switching cost $d$ appears only in \algo{QGroup}'s objective, and the framework charges no switching cost to any algorithm. The compilations used to estimate $T_j$ and EPST are counted in \algo{QGroup}'s scheduling latency.
+
+\subsection{\algo{CutAndShoot}}
+\algo{CutAndShoot} implements the Cut\&Shoot pipeline~\cite{bisicchia2026cutshoot} (the extended journal version of~\cite{bisicchia2024cutshoot}), which combines circuit cutting with distributing the shots of each fragment over several QPUs, following the paper and the authors' reference implementation:
+\begin{enumerate}
+  \item \emph{cut:} every eligible root job is cut;
+  \item \emph{shots per fragment} (Sec.~III-B of the paper): \emph{multiplier} ($S$ shots per fragment, the default, so \algo{CutAndShoot} samples as much as the other algorithms), \emph{divider} ($S/F$), proportional or exponential in the number of qubits, and proportional or exponential in the number of two-qubit gates (mixed with a uniform share with $\alpha=0.8$ as in the paper);
+  \item \emph{shot split:} the shots of each fragment are split evenly over every machine that can hold it (the \emph{uniform} policy used in the paper's experiments);
+  \item \emph{merge and knit:} the framework concatenates the results of the shot shards, which is equivalent to the uniform merge policy, and reconstructs the parent distribution.
+\end{enumerate}
+The shot shards are queued on each machine in arrival order, fragments of the same parent are kept together, and the dispatcher may combine consecutive shards into one batch when there is enough capacity. There are two differences from the paper: (i) the paper cuts with PennyLane's automatic wire-cut finder (fragments of $2$ to $q-1$ qubits, $2$ to $q/2+1$ fragments); here circuits are cut into equal parts no larger than the largest machine with the common procedure (\cref{sec:problem-cutting}), as gate cuts, and as LO wire cuts when \texttt{cut\_type} is \emph{wire} (\RQ{5}); (ii) the paper runs a circuit on a selected set of QPUs, whereas here each fragment uses every machine of the cluster that can hold it. The paper's three baselines are ablations of the same pipeline and belong to the reference group (\cref{sec:reference}).
+
+\subsection{Other Tier 1 algorithms}
+
+\paragraph{\algo{QuFlex}.} Kulkarni et al.~\cite{kulkarni2025quflex} extend \algo{QGroup} with workload-adaptive circuit cutting. The schedule-building step groups jobs with \algo{QGroup}'s dynamic program using the cost $d(g)=\infty$ if $\sum_{j\in g}q_j>Q$ and $\max_{j\in g}T_j/\min_{j\in g}T_j-1$ otherwise, then places the (group, machine) pair with the smallest finish time plus MILP makespan. The main loop visits jobs machine by machine and group by group, tries the two-way cut with the fewest subexperiments within the budget, and accepts it if the number of subcircuits does not exceed the number of free slots $N_{\text{slots}}=\sum_k\sum_{g\in S(k)}\lfloor(Q_k-\sum_{j\in g}q_j)/Q_{\max\_\text{sub}}\rfloor$; it repeats until no job is cut. No code is published. Deviations: $Q$ in the group cost is the capacity of the largest machine (the paper's machines all have at least 127 qubits); the machine score keeps \algo{QGroup}'s $-\ln\min\mathrm{EPST}$ term, as the paper's prose describes, although its pseudo-code omits it; and a cut is kept only if the makespan estimated with the framework's timing model decreases. The last condition expresses the paper's stated goal of ``improving the makespan'': the slot condition alone would cut even 2-qubit jobs into $[1,1]$, after which each child must run $\rho_j$ subexperiments ($6$ times as many with one cut CNOT), and \algo{QGroup}'s model, in which the $d=1.8$\,s per workload change dominates gate durations, does not see that cost.
+
+\paragraph{\algo{MILQ}.} Seitz et al.~\cite{seitz2023milq} solve a time-indexed MILP that minimises the makespan (the ``simple'' model of the prototype), with durations $p_{jm}$ from the framework's model and zero setup times, since the framework has no reconfiguration cost. We use $T=16$ time steps instead of the prototype's $128$, because with $128$ the HiGHS solver could not improve on the initial solution within the $300$\,s limit. Jobs that the MILP starts in the same step on one machine form a batch.
+
+\paragraph{\algo{SCIM\_MILQ\_Meta} and \algo{SCIM\_MILQ\_RL}.} SCIM MILQ~\cite{seitz2024scimmilq} represents a schedule as a sequence of timeslots per machine, each timeslot being a batch. The metaheuristic is a scatter search: the initial population has one FFD schedule per circuit-splitting scheme; each of $100$ iterations swaps jobs within and between machines and moves one timeslot of the worst machine to the best one; $10$ elite and $10$ most diverse solutions (Hamming distance, Eq.~10 of the paper) are kept. The cost is the largest priority-weighted completion time (Eq.~7). The reinforcement-learning version uses a PPO agent that edits the initial FFD schedule with Cut, Move, Swap and Terminate actions, with reward $-(0.5P_{\max}+5\sum_i f_i)$ (Eq.~11); we train it with an improvement-based reward instead of Eq.~11, as justified in \cref{sec:learned}. Two bugs of the prototype are not reproduced (swaps between buckets that never happen, an improvement step that duplicates jobs), and the reward sign follows the paper.
+
+\paragraph{\algo{QCOEM}.} Pham et al.~\cite{pham2026qcoem} run NSGA-II on a vector of machine indices with three objectives: mean completion time per machine, mean error, and standard deviation of the load. One solution is selected from the normalised Pareto set with the AASF function and the Balanced weights $(0.35,\,0.45,\,0.20)$. Each QPU runs one job at a time, in arrival order.
+
+\paragraph{\algo{ResourceAware}.} Howe et al.~\cite{howe2026resource} consider jobs in arrival order and choose one of three plans: run whole, cut and run the subcircuits sequentially on one QPU, or cut and distribute them over a subset of the $K$ best QPUs. The plan with the lowest score (Eq.~2 of the paper) is chosen; the score combines waiting and execution time with fidelity, coordination and quality penalties. The paper publishes neither code nor constants, so every weight ($1$; $\delta_F=\delta_w=0.1$; $\delta_C=0.05$\,s per QPU; $K=3$) is our choice.
+
+\paragraph{\algo{FidelityGNN}.} Fulginiti et al.~\cite{fulginiti2026fidelity} assign each job, in arrival order, to the device maximising $w\hat f_{c,d}-(1-w)s_d$, where $s_d$ is the share of jobs already assigned to device $d$ in this round (Eq.~3) and $w=0.7$ is the default of the authors' code. The fidelity $\hat f_{c,d}$ is predicted by a graph neural network from the gate DAG of the circuit, with the architecture of the paper; the network is retrained for our backends (\cref{sec:learned}). On each device, jobs run one at a time in decreasing predicted fidelity.
+
+\paragraph{\algo{FitCut}.} Kan et al.~\cite{kan2024fitcut} turn a circuit into a weighted graph whose vertices are two-qubit gates, with an edge between consecutive gates on the same wire weighted by the number of shared wires; a gate set $C$ needs $q_C=2|C|-\sum A_{ij}$ qubits (Eq.~3). The algorithm finds Louvain-style modularity communities subject to $q_C\le\frac12\max_k Q_k$ (Eq.~4) and then merges bottom-up: a community moves to a neighbouring partition if this reduces the excess qubits due to wire cuts (Eq.~5), with ties broken by fewer idle qubits (Eq.~6), as long as every partition fits the largest machine. Edges between partitions are wire cuts. Scheduling follows \emph{Weighted Closest-First} (Alg.~1): each subcircuit goes to the smallest machine that holds it, then subcircuit counts are balanced onto machines of equal or larger size. No code is published. Since the framework performs mandatory cuts before calling any algorithm, \algo{FitCut} re-cuts the oversized parents with its own procedure and replaces the gate-cut fragments of pre-scheduling; if its wire cut exceeds the subexperiment budget ($8$ per wire), the gate-cut fragments are kept. Jobs that fit are not cut, as in the paper. Other deviations: feasibility uses $q_P\le\max_k Q_k$ of Sec.~IV-C instead of the strict inequality in line 12 of Alg.~3; a merge step is accepted only if it improves the current objective (Alg.~3 resets the reference to infinity at every vertex, so the loop may not terminate); the Louvain order is seeded; each machine runs one subcircuit at a time in arrival order. While implementing it, we found that \texttt{cut\_wires} of \texttt{qiskit-addon-cutting}~0.10 undercounts the cuts on a wire when they are not adjacent in the circuit, producing wrong circuits or errors; the framework uses a fix that keeps the library's output format.
+
+\paragraph{\algo{NoTaDS}.} Bhoumik et al.~\cite{bhoumik2023notads} cut every circuit, even one that fits a device, and place each subcircuit on exactly one device with an ILP: variables $X_{ik}$ (subcircuit $i$, device $k$) exist only for devices with enough qubits, each subcircuit is placed exactly once, the sum of $\eta_i t_i X_{ik}$ on each device does not exceed $\theta_k$, and the objective minimises $\sum X_{ik} N_{ik} A_i$, where $\eta_i$ is the number of subexperiments, $t_i$ the duration in the paper's layer model ($t_1=1$ for a layer with only one-qubit gates, $t_2=10$ for a layer with two-qubit gates), $N_{ik}$ the noise score of the subcircuit on the device and $A_i$ the normalised area (qubits times two-qubit depth). Each device runs its subcircuits sequentially. The paper sets $\theta_k=\theta_{\min}=\max_i \eta_i t_i$ and always has more devices than subcircuits; for a batch with more jobs than machines this value is infeasible, so we first solve an ILP that minimises a common $\theta$ under the same constraints and then solve the paper's ILP with $\theta_k$ equal to that value. When there are at least as many machines as subcircuits, this gives exactly the paper's $\theta_{\min}$. Other deviations: $N_{ik}$ is $1-\prod(1-\varepsilon)$ on the circuit compiled for the device, the quantity mapomatic's score measures, instead of a mapomatic layout search; each circuit is split in half as in the authors' code, with gate cuts (the common procedure of \cref{sec:problem-cutting}) instead of the paper's wire cuts, except in \RQ{5} with \texttt{cut\_type} \emph{wire}, and within the same cut budget as the other algorithms; the ILPs are solved with HiGHS instead of CPLEX, with a $60$\,s limit each.
+
+\section{Tier 2: online schedulers given the whole batch}
+\label{sec:alg-tier2}
+
+The following six algorithms were designed for continuous arrivals. They receive the whole batch at $t=0$ in arrival order, so each decides on the same input as Tier~1. Except for \algo{QOS}, each QPU runs one job at a time, as in the original papers.
+
+\paragraph{\algo{Qonductor}.} Giortamis et al.~\cite{giortamis2025qonductor} solve a bi-objective problem (mean job completion time and mean error) with NSGA-II and select the solution whose pseudo-weights are closest to the preference $(0.5,\,0.5)$. The paper's regression estimator is not available, so we use the calibration-based baseline that the paper itself compares against.
+
+\paragraph{\algo{QOS}.} The estimator, multi-programmer and scheduler of QOS~\cite{giortamis2025qos} pair jobs that share the same best QPU if their compatibility score (from Supermarq features) is at least $0.75$ and the QPU has enough qubits for both plus one buffer qubit. A balancing policy then trades fidelity, waiting time and utilisation with the score $c(f_2/f_1-1)-(1-c)(t_2/t_1-1)+\beta(u_2/u_1-1)$, with the paper's defaults $c=\beta=0.5$. QOS's error mitigator is not used.
+
+\paragraph{\algo{Ravi}.} Ravi et al.~\cite{ravi2021adaptive} assign each job to the machine maximising the utility $\hat F-L_k/L_{\max}$, where $L_k$ is the total duration already queued on machine $k$. The paper publishes neither regression coefficients nor feature normalisation, so $\hat F$ is the calibration-based success probability that the paper's regression approximates.
+
+\paragraph{\algo{Appel}.} Appel~\cite{appel2026transpilation} estimates each job's success probability on every device before compilation, keeps the devices above the threshold $\tau=0.7$, chooses the one that finishes first, and checks the estimate again after compilation. A job with no device above the threshold is assigned to the device with the best estimate instead of being dropped, so that the job totals match the other algorithms.
+
+\paragraph{\algo{DRLQ} and \algo{QFOR}.} Nguyen et al.\ place each job on a QNode with reinforcement learning in their QSimPy environment, which we re-implemented. \algo{DRLQ}~\cite{nguyen2024drlq} uses Rainbow DQN with reward $1/t$ on a successful placement ($t$ is waiting plus running time) and $-10$ when the QNode lacks qubits (Eq.~12); a rejected job goes back to the end of the queue. \algo{QFOR}~\cite{nguyen2026qfor} uses the same placement loop with a PPO agent and reward $F_{\text{score}}-\beta T/T_{\text{bound}}$ (Eq.~17), where $F_{\text{score}}$ combines calibration-based fidelity, circuit complexity and QNode rank. For both, a job rejected more than $10$ times is placed on the earliest free QNode with enough capacity.
+
+\section{Training of the learned algorithms}
+\label{sec:learned}
+
+Four algorithms need trained models. Training workloads are generated like the experiment matrix (same scenarios, circuit families, sizes and mandatory cuts) but with seeds from $10\,000$, and validation workloads with seeds from $20\,000$; the training tools refuse any seed that overlaps the evaluation seeds. For the reinforcement-learning agents, the checkpoint with the best validation reward is kept. Training time is not part of any measurement; model loading time is recorded separately (\cref{sec:fw-pipeline}).
+\begin{itemize}
+  \item \algo{QFOR}: PPO with the paper's RLlib hyper-parameters, $500\,000$ steps. On $40$ validation workloads the reward reaches $41.7$ against $31.7$ for the Greedy policy (earliest free QNode with enough capacity): $3$ percentage points more fidelity for about $60\%$ longer makespan, as the reward weights intend.
+  \item \algo{DRLQ}: one network per cluster size ($2$, $3$, $4$ and $6$ QNodes), as QSimPy trains for a fixed QNode set, each for $100\,000$ steps as in the paper. A single network for all clusters does not learn: with a small cluster most actions point outside the cluster, the $-10$ penalties push the value of every action to the lowest atom of the C51 distribution, and the greedy action no longer depends on the state. The learning rate is $10^{-3}$ instead of the paper's $0.01$, with which the policy collapses to one fixed action. We also replaced QSimPy's feature normalisation bounds ($500$ qubits, $10^6$ layers, $10^7$\,s), set for QNodes of about $127$ qubits. On machines of $5$--$7$ qubits these bounds squeeze every feature into a band of $0.03$ around $-1$: the task's qubit count varied by only $0.024$ over all $496$ decisions of $20$ validation workloads, so the network could not tell a $2$-qubit task from a $7$-qubit one. The only choice that is never penalised is then the largest QNode, and the $4$-QNode network placed all $496/496$ tasks on Jakarta, in all $20$ validations over $100\,000$ steps. We normalise the qubit count by $10$ (the widest circuit of the matrix), the reschedule count by its limit of $10$, and the layer count and times, which are heavy-tailed (median $8$ layers, maximum about $320$; a QNode queue up to about $3\,000$\,s), on a log scale with bounds $10^3$ layers and $10^4$\,s. After this change the best checkpoint of every cluster size beats Greedy on the paper's own reward over $40$ validation workloads ($1.52$ vs $1.11$, $2.07$ vs $1.54$, $2.33$ vs $2.13$ and $2.74$ vs $2.73$ for $2$, $3$, $4$ and $6$ QNodes; before, no cluster beat Greedy) without a single invalid placement, and the $4$-QNode network spreads tasks over all four machines. The agent still does not beat Greedy on total completion time (about equal with $2$ QNodes, $1.4$ to $2$ times longer on the other clusters), because the per-task reward $1/t$ is not the total completion time. The rest of the design follows the paper.
+  \item \algo{SCIM\_MILQ\_RL}: PPO with the Stable-Baselines3 defaults of the prototype, $10^6$ steps. The paper's reward (Eq.~11), $-(\mu P_{\max}+\nu\sum_i f_i)$, is the cost of the \emph{whole} current schedule and is paid at \emph{every} step, not the change in cost caused by that step; the authors' prototype computes it the same way. Because returns accumulate over steps, every additional edit pays nearly the full cost of the schedule again: an edit increases the return only if it more than halves the cost. Terminating at the first step is therefore the optimal policy for this reward. We verified this on $10$ validation workloads: stopping immediately gives the highest return on all $10$, including one where a Move reduces the cost by $22\%$ (return $-20.6$ when stopping against $-32.1$ after one edit). The PPO agent learns exactly that policy: all $22$ validations over $9\cdot10^5$ steps choose Terminate at step $1$, i.e.\ keep the initial FFD schedule, so \algo{SCIM\_MILQ\_RL} coincides with \algo{FFD} on every metric except scheduling latency. This follows from the reward design of the original paper, not from training, and it confirms the authors' remark that their RL results depend on the initial schedule.
+
+  We therefore train \algo{SCIM\_MILQ\_RL} with two changes. (i) An improvement reward $r_t=(C^{\mathrm{ref}}_{t-1}-C^{\mathrm{ref}}_t)/C_0$, with $C=\mu P_{\max}+\nu\sum_i f_i$, $C^{\mathrm{ref}}$ the cost of the last feasible schedule (the one the algorithm would return if it stopped at that step) and $C_0$ the cost of the initial FFD schedule, plus a penalty of $0.01$ per invalid action; the return of an episode is then exactly the relative cost reduction of the resulting schedule. (ii) Action masking (MaskablePPO of \texttt{sb3-contrib}), as the prototype samples actions through a mask: job, timeslot and cut-size indices are chosen only within the current schedule. Change (i) alone is not enough: without a mask, a random Move is valid only about $0.15\%$ of the time with $8$ jobs on $3$ machines, and after $10^6$ steps the policy still stops immediately. With both changes the agent does edit schedules: the best checkpoint reduces $P_{\max}$ to $0.976$ times the initial FFD schedule on average over $20$ validation workloads, against $0.907$ for the scatter search \algo{SCIM\_MILQ\_Meta} on the same workloads. The improvement is concentrated on $2$ workloads ($0.588$, matching \algo{SCIM\_MILQ\_Meta}, and $0.924$); on $14$ workloads the agent still stops at once. The remaining limit lies in the paper's observation, which contains only two numbers $(P_{\max},\sum_i f_i)$ and does not tell which job to move; we keep it unchanged. The policy trained with the original reward is kept to reproduce the finding above.
+  \item \algo{FidelityGNN}: a data set of $3\,156$ circuits ($136$ MQT Bench circuits from $30$ families, $3\,000$ random circuits and $20$ subcircuits produced by mandatory cuts), each labelled with its success probability (Eq.~1 of the paper) on six backends, split stratified as in the paper ($30\%$ test, the rest $80/20$). On the test set the model reaches $R^2=0.982$ and RMSE $0.040$ (paper: $0.996$ and $0.020$ on $17\,056$ circuits). When scheduling, the true fidelity of the chosen device is only $0.0044$ lower than with exact labels, comparable to the $0.0034$ the paper reports.
+\end{itemize}

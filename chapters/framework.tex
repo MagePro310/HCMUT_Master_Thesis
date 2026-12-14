@@ -1,0 +1,149 @@
+\newpage
+
+\chapter{Benchmarking Framework}
+\label{chap:framework}
+
+A fair comparison requires that every algorithm is evaluated in the same environment. This chapter presents the discrete-event benchmarking framework built in Phase~1, which separates scheduling decisions completely from their execution. It describes the three-phase evaluation pipeline (\cref{sec:fw-pipeline}), the crosstalk model (\cref{sec:fw-crosstalk}), the measures that guarantee a fair and reproducible comparison (\cref{sec:fw-fairness}), the metrics (\cref{sec:fw-metrics}) and the software implementation (\cref{sec:fw-impl}).
+
+\section{Three-phase evaluation pipeline}
+\label{sec:fw-pipeline}
+
+Each run, i.e.\ one algorithm on one configuration, goes through exactly one pipeline of three phases (\cref{fig:pipeline}).
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\small,
+  node distance=6mm and 9mm,
+  box/.style={draw, rounded corners=2pt, fill=#1, minimum height=9mm, minimum width=27mm, align=center},
+  box/.default=gray!8,
+  phase/.style={draw, dashed, rounded corners=4pt, inner sep=3mm},
+  arr/.style={-{Stealth[length=2.2mm]}, thick}
+]
+% Phase 1
+\node[box=blue!8] (cfg) {YAML configuration\\(single source of truth)};
+\node[box=blue!8, below=of cfg] (gen) {Circuit generation\\(MQT Bench)};
+\node[box=blue!8, below=of gen] (bk) {IBM fake backends\\+ noise model};
+% Phase 2
+\node[box=orange!10, right=16mm of gen] (pre) {Mandatory cutting\\(greedy / half)};
+\node[box=orange!10, right=of pre] (alg) {Scheduling algorithm\\32 algorithms in 4 groups\\(base, reference, Tier 1, Tier 2)};
+% Phase 3
+\node[box=green!10, right=16mm of alg] (loop) {Event loop\\on a virtual clock};
+\node[box=green!10, above=of loop] (disp) {Queue dispatching\\(strict / backfill)};
+\node[box=green!10, below=of loop] (exec) {Batch execution on Aer\\(multi-programming / cutting)};
+\node[box=green!10, below=of exec] (rec) {Reconstruction\\of parent jobs};
+\node[box=gray!12, right=12mm of loop] (met) {Metrics, Gantt,\\CSV + fingerprint};
+
+\draw[arr] (cfg) -- (gen);
+\draw[arr] (gen) -- (bk);
+\draw[arr] (gen) -- (pre);
+\draw[arr] (bk.east) -| ([xshift=-6mm]pre.south west) |- (pre.west);
+\draw[arr] (pre) -- (alg);
+\draw[arr] (alg) -- (loop);
+\draw[arr] (disp) -- (loop);
+\draw[arr] (loop) -- (exec);
+\draw[arr] (exec) -- (rec);
+\draw[arr] (loop) -- (met);
+
+\begin{scope}[on background layer]
+\node[phase, fit=(cfg)(gen)(bk), label={[font=\small\bfseries]above:Phase 1 -- Input}] {};
+\node[phase, fit=(pre)(alg), label={[font=\small\bfseries]above:Phase 2 -- Scheduling}] {};
+\node[phase, fit=(disp)(loop)(exec)(rec), label={[font=\small\bfseries]above:Phase 3 -- Execution}] {};
+\end{scope}
+\end{tikzpicture}%
+}
+\caption[Three-phase evaluation pipeline]{Three-phase evaluation pipeline. Phase~2 only makes decisions (machine, order, cutting) and runs no circuit. Phase~3 executes that schedule on a virtual clock, so every algorithm is measured under the same conditions.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Phase 1 -- Input}
+Circuits are generated with MQT Bench~\cite{quetschlich2023mqtbench} for the declared benchmark family and qubit count, at the target-independent level (INDEP). The algorithmic level (ALG) is not used, because it wraps the whole algorithm in composite gates (for example one single \texttt{qft} gate). Composite gates cannot be cut, cannot be simulated directly, and hide the real depth of the circuit that the algorithms use to estimate durations (a 4-qubit Grover circuit has depth $4$ at ALG level but $82$ at INDEP level). Any remaining gate that is not a standard gate on at most two qubits is decomposed further, circuits without measurements are measured on every qubit, and the layout metadata that MQT Bench attaches to some circuits is dropped. A workload is either listed explicitly or generated; if both are given, the explicit list wins. Machines are Qiskit fake backends~\cite{javadi2024qiskit}, which carry the coupling map, gate set and noise model of a real IBM device's calibration snapshot.
+
+\subsection{Phase 2 -- Scheduling}
+The pre-scheduling step cuts every job larger than $\max_k Q_k$. The algorithm is then called and returns the executable jobs with their machines and dispatch orders. No circuit runs in this phase. The wall-clock time of the algorithm is measured as the \emph{scheduling latency}, after subtracting the time spent generating subcircuits and QPD subexperiments. Generating subexperiments is the same mechanical operation whether pre-scheduling or the algorithm asks for it, so it is measured separately as the \emph{cutting time}, which also includes the pre-scheduling cuts. For the learned algorithms (\algo{FidelityGNN}, \algo{SCIM\_MILQ\_RL}, \algo{DRLQ}, \algo{QFOR}), loading the trained model (the PyTorch or Stable-Baselines3 libraries and the checkpoint) happens before timing starts and is recorded separately as the \emph{preparation time}, so the scheduling latency contains only inference and decision making; training time is not part of any measurement (discussed in \cref{sec:disc-ml}).
+
+\subsection{Phase 3 -- Execution}
+An event loop on a virtual clock maintains one queue per machine, sorted by dispatch order. When a machine becomes free, the dispatcher selects the jobs that are ready (all dependencies finished) and still fit the remaining capacity, under one of two policies:
+\begin{itemize}
+  \item \emph{strict:} keep head-of-line order and stop as soon as the head job cannot run;
+  \item \emph{backfill:} skip a blocked head job and fill the remaining capacity with smaller jobs further down the queue.
+\end{itemize}
+The selected jobs form a batch, which is combined into one composite circuit. The circuit is compiled with a fixed seed and simulated with noise on Qiskit Aer. Every batch, with or without cut children, is compiled with the same configuration: optimisation level 1 and ALAP scheduling, so that idle periods become \texttt{delay} instructions and suffer the decoherence of the backend noise model. The initial qubit layout (chosen by Qiskit by default) is determined in the same way for every batch, whether it contains cut children or not. The execution phase adds no scheduling decision of its own: it honours the machine, dispatch order and dependencies returned by the algorithm, and combines into one batch only jobs that the schedule allows to run together.
+
+\paragraph{Shot splitting.}
+An algorithm can split the shots of a root job or of a child into several shards, each a separate job that can be assigned to a different machine. When the last shard finishes, the counts and QPD results of the shards are merged into the result of the original job; if that job is a child of a cut, the merged result then feeds the reconstruction step as usual. Each batch draws from its own random stream derived from the configuration's seed, so shards are independent samples.
+
+\paragraph{Children and reconstruction.}
+The virtual duration of every batch is computed by \cref{eq:duration}. A batch that contains a cut child takes the \emph{joint execution} path: the QPD subexperiments of every child in the batch are combined into $\rho_B$ composite circuits as in \cref{eq:duration} and sampled with Aer's \texttt{SamplerV2}. This path uses Aer's sampler because the sampler of \texttt{qiskit-ibm-runtime} rejects error channels inserted into the circuit, such as the crosstalk channel of \cref{sec:fw-crosstalk}. When the last child of a parent finishes, the reconstruction step recovers the parent's probability distribution from the Pauli-$Z$ expectation values with an inverse Walsh--Hadamard sum. This step costs $O(4^{q_j})$; negative quasi-probabilities are then clipped to $0$ and the distribution is renormalised. Each job goes through the state machine $\textsc{Pending}\to\textsc{Running}\to\textsc{Succeeded}\mid\textsc{Failed}$. A job whose dependencies failed becomes $\textsc{Blocked}$, and a parent with a failed child still receives a result, so the totals always match the number of submitted jobs.
+
+\section{Crosstalk model}
+\label{sec:fw-crosstalk}
+
+The noise models of the fake backends contain gate errors, readout errors and decoherence, but no crosstalk, which is the main cost of multi-programming~\cite{murali2020crosstalk,niu2023multiprogramming}. The framework adds the conditional error model of Murali et al.~\cite{murali2020crosstalk}. Two two-qubit gates $g$ and $g'$ are \emph{neighbours} if their qubit pairs are disjoint and at least one qubit of one pair is directly connected to a qubit of the other pair in the coupling graph $G_k$. If the time interval of $g$ on the ALAP schedule overlaps that of a neighbour, the error of $g$ becomes
+\begin{equation}
+  \varepsilon^{\mathrm{xt}}_g \;=\; \kappa\,\varepsilon_g ,
+  \label{eq:crosstalk}
+\end{equation}
+where $\varepsilon_g$ is the calibrated error of the gate on that edge. The additional error $(\kappa-1)\varepsilon_g$ is modelled by a two-qubit depolarising channel inserted right after $g$, applied once even if $g$ has several simultaneous neighbours. The model applies to every pair of gates, including two gates of the same job, since crosstalk is a physical effect. The fake backends contain no crosstalk measurements, and the original devices are retired, so no additional measurement is possible. The factor $\kappa$ is therefore the only assumed parameter of the model. The main results use $\kappa=2$, and \RQ{2} includes a sensitivity analysis with $\kappa\in\{1,2,3,5\}$. The value is chosen from the characterisation of three 20-qubit IBM devices by Murali et al.~\cite{murali2020crosstalk}: crosstalk raised the conditional error of a two-qubit gate by up to $11\times$, but only for a small fraction of gate pairs (5 of 221 pairs on IBMQ Poughkeepsie), and the conditional error rate of a given pair varied by up to $2$--$3\times$ from day to day. Because the model applies one factor to \emph{every} neighbouring pair, a moderate value is more realistic than the worst-case one: $\kappa=2$ is the doubling of error that a typical affected pair shows, $\kappa=1$ is the no-crosstalk reference, and $\kappa=5$ approximates a device in which strong crosstalk is widespread.
+
+Noisy runs use Aer's statevector method, because Aer 0.17 rejects the inserted error channels with other methods. Whatever $\kappa$, the framework records the \emph{crosstalk exposure} of each batch (\cref{sec:fw-metrics}).
+
+\section{Fair and reproducible comparison}
+\label{sec:fw-fairness}
+
+Five measures ensure that the comparison is fair and reproducible.
+\begin{enumerate}
+  \item \textbf{Identical inputs:} within a scenario, every algorithm receives the same circuits and the same machines. Mandatory cutting happens before the algorithm is called, with the same policy.
+  \item \textbf{Common timing model:} durations are computed from the circuits compiled in the execution phase, not from the algorithms' internal estimates. An algorithm that decides with a rough estimate is still measured with the same yardstick as the others.
+  \item \textbf{Deterministic seeds:} every compilation and simulation call, including \texttt{SamplerV2}, uses a seed derived from the configuration's seed through a named stream. The ideal distribution used as the fidelity reference is computed exactly from the statevector and does not depend on any seed. The same configuration in the same environment gives the same schedule. The only known exception is the compiler's \texttt{VF2PostLayout} refinement: when two qubit placements have the same error score (up to rounding), the choice between them depends on the iteration order inside the process, so some batches can receive different layouts in two processes (\cref{sec:threats}).
+  \item \textbf{Experiment fingerprints:} every result row records a hash of the actual workload (jobs and machines), the versions of the dependencies, the git commit and the full configuration. The analysis tools refuse to compare rows with different fingerprints. Simulation results also depend on the compiler version: moving from Qiskit 1.4.6 to 2.3.1 changed the mean fidelity on the same workload by up to about $1\%$ and the makespan by less than $0.2\%$, because the compiler chooses layouts and optimises differently, although the ranking of the algorithms stayed the same. Every number in this thesis was therefore produced in one fixed environment (\cref{sec:exp-env}).
+  \item \textbf{Results per root job:} metrics count only root jobs (jobs without a parent), so a cut circuit counts once, however many children it has.
+\end{enumerate}
+
+\section{Metrics}
+\label{sec:fw-metrics}
+
+Let $\Jset^{\mathrm{ok}}\subseteq\Jset$ be the set of root jobs that succeeded, $c_j$ the completion time and $e_j$ the actual busy time of job $j$. For a cut job, $e_j$ is the union of the busy intervals of its children. Mean time and fidelity metrics are computed over $\Jset^{\mathrm{ok}}$ only, because a failed job has no result to evaluate; the numbers of failed, blocked and rejected jobs are reported separately (job outcomes), so that every mean comes with its success rate. Eleven metrics are reported.
+
+\begin{description}
+  \item[Makespan] $\cmax = \max_{j} c_j$, the virtual time at which the last event ends.
+  \item[Mean turnaround time] $\overline{T} = \frac{1}{|\Jset^{\mathrm{ok}}|}\sum_{j\in\Jset^{\mathrm{ok}}}(c_j-a_j)$.
+  \item[Mean waiting time] $\overline{W} = \frac{1}{|\Jset^{\mathrm{ok}}|}\sum_{j\in\Jset^{\mathrm{ok}}}\max\bigl(0,\,(c_j-a_j)-e_j\bigr)$.
+  \item[Weighted mean fidelity] Let $P^{\mathrm{ideal}}_j$ be the exact output distribution of the noiseless circuit, computed from the statevector (not sampled, so that the reference carries no statistical error of its own), and $P^{\mathrm{obs}}_j$ the observed distribution: the noisy distribution for an uncut job, the reconstructed one for a cut job. Reconstruction yields a distribution over all qubits, so it is projected (marginalised) onto exactly the bits measured by the original circuit, following its qubit-to-clbit map, and $P^{\mathrm{ideal}}_j$ is also computed from the original circuit. The same circuit is thus scored on the same bits whether it was cut or not, which matters for circuits that do not measure every qubit, such as the ancilla of Deutsch--Jozsa. Then
+  \begin{equation}
+    F_j = \Bigl(\sum_x \sqrt{P^{\mathrm{ideal}}_j(x)\,P^{\mathrm{obs}}_j(x)}\Bigr)^{2},
+    \qquad
+    \overline{F} = \frac{\sum_{j\in\Jset^{\mathrm{ok}}} q_j F_j}{\sum_{j\in\Jset^{\mathrm{ok}}} q_j}.
+    \label{eq:fidelity}
+  \end{equation}
+  This is the Hellinger fidelity, weighted by the number of qubits so that large circuits contribute proportionally. The fidelity of children is not counted, since it would compare a distribution with itself.
+  \item[Cluster qubit utilisation]
+  \begin{equation}
+    U = \frac{\Omega}{\bigl(\sum_k Q_k\bigr)\cdot\cmax}
+      = \frac{\sum_{k}\sum_{\ell} \omega_{k,\ell}}{\bigl(\sum_k Q_k\bigr)\cdot\cmax},
+    \label{eq:util}
+  \end{equation}
+  where $\omega_{k,\ell}$ is the number of logical qubit-seconds occupied by batch $B_{k,\ell}$ (\cref{sec:problem-lb}). For a batch without children, $\omega_{k,\ell}=|B_{k,\ell}|_q\,p_{k,\ell}$, with $|B|_q$ the total number of logical qubits of the batch; for a batch with children, each composite circuit counts with its own width and duration. Per-machine utilisation is defined in the same way.
+  \item[Total cutting overhead] $\Gamma = \sum_{j\in\Jset}\gamma_j$, with $\gamma_j$ from \cref{eq:overhead}, including gate cuts ($\gamma_e=9$) and wire cuts ($\gamma_e=16$). A cut job counts once, at its root.
+  \item[Relative makespan] $\cmax/\mathrm{LB}\ge 1$, with the lower bound $\mathrm{LB}$ of \cref{prop:lb}. It is comparable across scenarios of different sizes and factors into two terms by \cref{eq:lbdecomp}.
+  \item[Crosstalk exposure] $X$, the shot-weighted fraction of two-qubit gate executions that run at the same time as a neighbouring gate. It is measured even when $\kappa=1$, so it quantifies the crosstalk risk of a schedule independently of the assumption on $\kappa$.
+  \item[Scheduling latency] $L$, the wall-clock time (seconds) the algorithm takes to decide in Phase~2, excluding subexperiment generation. For the learned algorithms, model loading is recorded separately as the \emph{preparation time} and is not part of the latency; for the other algorithms the preparation time is $0$.
+  \item[Cutting time] the wall-clock time (seconds) spent generating subcircuits and QPD subexperiments, including mandatory cuts in pre-scheduling.
+  \item[Job outcomes] the numbers of jobs in the states \textsc{Succeeded}, \textsc{Failed} and \textsc{Blocked}, and the number of jobs rejected for exceeding the cut budget (a subset of \textsc{Failed}).
+\end{description}
+
+\noindent All time quantities except the scheduling latency, the preparation time and the cutting time are \emph{virtual} times derived from the backends' gate durations, not the time the classical computer spends simulating.
+
+\section{Implementation}
+\label{sec:fw-impl}
+
+The framework is written in Python~3.12 on Qiskit~2.3.1 and Qiskit Aer~0.17.2, with \texttt{qiskit-addon-cutting} for cutting, SciPy and HiGHS (\texttt{highspy}) for the integer programs, pymoo for the evolutionary algorithms, and PyTorch, PyTorch Geometric and Stable-Baselines3 for the learned algorithms. It is released under the MIT licence. \todo{Add the public repository URL.} The source code (about $15{,}600$ lines of Python) is an installable package, \texttt{qsched}, organised as follows:
+\begin{itemize}
+  \item \texttt{src/qsched/core/}: data classes for jobs, machines, schedules and the simulation configuration. The configuration object is the single source of truth: every parameter of a run lives in it and in its YAML file.
+  \item \texttt{src/qsched/pipeline/}: the three phases of \cref{fig:pipeline}. \texttt{input/} builds circuits and backends; \texttt{schedule/} contains pre-scheduling, cut placement, gate and wire cutting and shot splitting; \texttt{execution/} contains the event loop, dispatcher, batch executor, crosstalk model, reconstruction and shot merging; \texttt{runner.py} is the single path through the three phases used by every entry point.
+  \item \texttt{src/qsched/algorithms/}: the algorithm registry and the 32 algorithms, grouped into \texttt{baselines/}, \texttt{heuristics/}, \texttt{optimizers/} and \texttt{learned/}; the learned algorithms load their trained models from \texttt{checkpoints/}.
+  \item \texttt{src/qsched/analysis/} and \texttt{src/qsched/utils/}: timing estimation, fidelity, the ideal distribution, seeding, provenance (fingerprints), Gantt charts, metrics and comparison reports.
+  \item \texttt{experiments/}: the experiment matrix (\texttt{matrix.yaml}), a parallel runner with one process per run, a hard timeout and resumption, the summary and statistics scripts, and the training scripts of the learned algorithms.
+\end{itemize}
+The execution phase accepts injected components (dispatcher, batch executor, layout strategy, reconstruction handler and reporter) through explicit interfaces, so each of them can be replaced without touching the event loop. The code is covered by more than 300 tests, including tests for schedule validity, measurement integrity (seeding, the accounting of cut and failed jobs), cut placement, wire cutting, crosstalk, shot distribution, the completeness of the algorithm registry, and the conformance of each re-implemented algorithm to the equations of its paper.

@@ -1,0 +1,83 @@
+\newpage
+
+\chapter{Introduction}
+\label{chap:intro}
+
+\section{Context}
+\label{sec:intro-context}
+
+Quantum computing is in the era of noisy intermediate-scale quantum (NISQ) devices~\cite{preskill2018nisq}: quantum processing units (QPUs) with a few to a few hundred qubits, short coherence times and non-negligible gate errors. These devices cannot yet run fault-tolerant algorithms, but they are already used as accelerators for parts of larger computations, for example the quantum subroutine of a variational algorithm whose classical optimisation loop runs on conventional processors. This usage pattern pulls quantum computing towards high-performance computing (HPC). A growing number of HPC centres install QPUs, or connect to remote ones, so that a scientific workflow can offload its quantum kernels to a QPU while the rest of the workflow runs on CPU and GPU nodes~\cite{humble2021qchpc,schulz2022software,seitz2024scimmilq,giortamis2025qonductor}. As these works stress, the obstacle is as much the software stack (resource managers, programming interfaces, scheduling) as the quantum hardware itself~\cite{schulz2022software}.
+
+In such a \emph{hybrid HPC--quantum} system, the resource manager has a new class of resource to allocate. Quantum resources differ from classical ones in three ways that matter for scheduling:
+\begin{enumerate}
+  \item \textbf{They are scarce and small.} A centre typically has a handful of QPUs, each with a fixed number of qubits, while many users submit circuits. When demand grows faster than the number of devices, queueing becomes the main bottleneck of the user experience~\cite{ravi2021adaptive,ravi2021iiswc}.
+  \item \textbf{They are noisy and heterogeneous.} Error rates, connectivity and gate durations differ between devices and between qubits of the same device, and they drift with every calibration~\cite{tannu2019notall}. Where a circuit runs therefore changes not only \emph{when} its result arrives but also \emph{how good} that result is.
+  \item \textbf{A job can be reshaped.} A circuit can share a QPU with other circuits (multi-programming), and it can be split into smaller subcircuits that run separately (circuit cutting). Both change the scheduling problem itself.
+\end{enumerate}
+
+\emph{Multi-programming}~\cite{das2019multiprogramming,liu2021qucloud,niu2023multiprogramming} places small circuits on disjoint qubit regions of the same QPU and executes them simultaneously. It uses qubits that would otherwise idle, but it increases crosstalk between neighbouring gates and forces some circuits onto lower-quality qubits~\cite{tannu2019notall,murali2020crosstalk}. \emph{Circuit cutting}, based on quasi-probability decomposition (QPD)~\cite{peng2020simulating,mitarai2021virtual,tang2021cutqc,piveteau2024knitting}, splits a large circuit into subcircuits that fit small QPUs or fill spare capacity. Its price is a number of samples that grows exponentially with the number of cut gates, plus a classical reconstruction step.
+
+Combined, the two techniques create non-trivial trade-offs. A schedule with a short makespan and a high qubit utilisation can be obtained by dense packing and aggressive cutting, but it can also lower fidelity and multiply the sampling cost. Many algorithms address this problem, from classical bin-packing and list-scheduling heuristics~\cite{johnson1974worst,graham1969bounds} to exact optimisation such as \algo{QGroup}~\cite{orenstein2024qgroup} and cutting-aware schedulers such as Cut\&Shoot~\cite{bisicchia2024cutshoot}. Each of them, however, was evaluated in its own setting: workloads, device sets, timing models, metrics and the treatment of oversized circuits all differ, so the published numbers cannot be compared. An operator who has to choose the quantum scheduling policy of a hybrid system has no consistent empirical evidence to answer a basic question: \emph{for a given workload and objective, which algorithm should be used?}
+
+\section{Problem statement}
+\label{sec:intro-problem}
+
+The long-term goal of this thesis, as its title states, is a resource scheduling system for hybrid HPC and quantum computing. Such a system has a classical part (allocating nodes, cores and accelerators, which existing HPC resource managers already do well) and a quantum part (allocating circuits to QPUs, deciding multi-programming and cutting), which is the new and least understood component. Before a quantum scheduling policy can be designed or chosen for the hybrid system, the existing algorithms have to be compared on a fair and reproducible basis.
+
+The thesis is therefore organised in two phases:
+\begin{description}
+  \item[Phase 1 -- Benchmarking quantum scheduling algorithms (this report).] Build a benchmarking framework in which every algorithm sees the same inputs and is measured by the same execution model and metrics, and use it to compare representative \emph{static} scheduling algorithms for QPU clusters with multi-programming and circuit cutting.
+  \item[Phase 2 -- Hybrid HPC--quantum scheduling system (planned).] Use the findings of Phase~1 to design the quantum scheduling layer of a hybrid resource manager, integrate it with the classical side, and evaluate it on hybrid workloads. \Cref{chap:hybrid} gives the design outline and work plan for this phase.
+\end{description}
+
+Phase~1 deliberately restricts itself to the \emph{static} problem, where a batch of jobs is scheduled on a fixed set of machines. The static problem is well defined, it isolates the quality of the scheduling decision from the dynamics of job arrivals, and it is the building block of the window-based and round-based schedulers used by online systems~\cite{kulkarni2026qumod,pham2026qcoem}.
+
+\section{Research questions}
+\label{sec:intro-rq}
+
+Phase~1 is driven by five research questions:
+\begin{itemize}
+  \item \RQ{1} -- \emph{Time performance:} How do the algorithms differ in makespan, turnaround time and waiting time?
+  \item \RQ{2} -- \emph{Quality and cost trade-off:} How do multi-programming and circuit cutting affect the fidelity and the sampling overhead of each algorithm?
+  \item \RQ{3} -- \emph{Scalability:} How does the ranking of the algorithms change as the number of jobs, the number of machines and the circuit size grow, and how does their decision cost grow?
+  \item \RQ{4} -- \emph{Workload sensitivity:} How does circuit structure (GHZ, QFT on a GHZ state, Deutsch--Jozsa, Grover) affect the conclusions?
+  \item \RQ{5} -- \emph{Policy sensitivity:} How do the queue policy (\emph{strict} or \emph{backfill}), the mandatory cutting policy (\emph{greedy} or \emph{half}) and the cut type (gate or wire cuts) affect the results?
+\end{itemize}
+
+\section{Objectives and scope}
+\label{sec:intro-objectives}
+
+The objectives of Phase~1 are:
+\begin{enumerate}
+  \item to review and classify the literature on quantum job scheduling, multi-programming and cutting-aware scheduling, and to identify which existing algorithms are compatible with the static cluster setting;
+  \item to design and implement a reproducible benchmarking framework that \emph{executes} the schedules it evaluates, including multi-programmed batches, crosstalk and the reconstruction of cut circuits;
+  \item to implement representative algorithms from the literature, and the baselines their authors compared against, behind one interface, and to evaluate them on a common experiment matrix with statistical testing;
+  \item to turn the results into guidelines for choosing an algorithm, which become the input of Phase~2.
+\end{enumerate}
+
+\noindent The scope of Phase~1 is bounded as follows:
+\begin{itemize}
+  \item \textbf{Static scheduling only.} All jobs are known at time zero (\cref{as:static}); online arrivals are left to Phase~2.
+  \item \textbf{Simulated hardware.} Machines are noisy simulators built from calibration snapshots of retired IBM devices. Real-hardware validation is future work.
+  \item \textbf{Small devices and circuits.} Noisy simulation and the $O(4^{q})$ reconstruction of cut circuits limit the study to QPUs of 5--7 qubits and circuits of up to 10 qubits.
+  \item \textbf{Cutting with local operations (LO).} Gate cuts and wire cuts are supported; cutting with classical communication between QPUs (LOCC) is not modelled.
+  \item \textbf{Benchmarking, not a new algorithm.} Phase~1 does not propose a new scheduling algorithm; it builds the evidence needed to design one.
+\end{itemize}
+
+\section{Contributions}
+\label{sec:intro-contrib}
+
+The contributions of Phase~1 are:
+\begin{enumerate}
+  \item \textbf{A structured literature review} of quantum circuit scheduling with a seven-dimension taxonomy, a comparison of 32 representative works, and an explicit mark of which ones are in scope of the static cluster setting and were re-implemented in the benchmark (\cref{chap:related}).
+  \item \textbf{A formal model of static scheduling} on QPU clusters with multi-programming, mandatory and proactive gate and wire cutting, a cut budget and a common timing model, with a proof of NP-hardness and a lower bound on the makespan that separates idle capacity from cutting overhead (\cref{chap:method}).
+  \item \textbf{An open, reproducible benchmarking framework} that separates scheduling decisions from execution, actually runs every multi-programmed batch and every QPD subexperiment on noisy simulators, adds a conditional crosstalk model, and fingerprints every result with its workload, software versions and configuration (\cref{chap:framework}).
+  \item \textbf{Thirty-two algorithms behind one interface} from four method families (heuristics, exact optimisation with DP, ILP and MILP, metaheuristics such as scatter search and NSGA-II, and reinforcement learning): four base heuristics (\algo{FFD}, \algo{FFD\_v2}, \algo{Adaptive\_FFD}, \algo{LPT}), eleven reference policies that the original papers used as baselines, and seventeen algorithms re-implemented from sixteen published works, divided into two tiers by how closely they match batch scheduling on heterogeneous QPU clusters. Every re-implementation documents its deviations from the original (\cref{chap:algorithms}).
+  \item \textbf{A systematic comparison design}: a matrix of 44\,800 runs over four scenarios and four circuit families with $30$ seeds (for \RQ{3}, a grid of $20$ $n\times m$ configurations with $10$ seeds), eleven formally defined metrics and per-tier non-parametric statistical tests. This report contains pilot results for the first six algorithms (192 runs); the full matrix is designed and ready to run (\cref{chap:experiments}).
+  \item \textbf{Findings and selection guidelines} on the trade-offs between makespan, waiting time, fidelity, utilisation and sampling overhead (\cref{chap:discussion}), which define the requirements of the Phase~2 scheduler (\cref{chap:hybrid}).
+\end{enumerate}
+
+\section{Thesis organisation}
+\label{sec:intro-outline}
+
+The rest of the thesis is organised as follows. \Cref{chap:background} introduces the background: quantum circuits on NISQ hardware, classical scheduling theory, multi-programming, circuit cutting, and the execution model of quantum clouds and hybrid HPC--quantum systems. \Cref{chap:related} reviews the related work and positions the study. \Cref{chap:method} formulates the static scheduling problem, proves its hardness and derives a lower bound on the makespan. \Cref{chap:algorithms} describes the 32 evaluated algorithms. \Cref{chap:framework} presents the benchmarking framework and the metrics. \Cref{chap:experiments} describes the experimental design and reports the results. \Cref{chap:discussion} discusses the findings and the threats to validity. \Cref{chap:hybrid} outlines Phase~2, the hybrid HPC--quantum scheduling system. \Cref{chap:conclusion} concludes the thesis. The appendix documents how to reproduce every result.

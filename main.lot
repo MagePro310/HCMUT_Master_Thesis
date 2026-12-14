@@ -1,0 +1,36 @@
+\babel@toc {english}{}\relax 
+\babel@toc {english}{}\relax 
+\babel@toc {vietnamese}{}\relax 
+\babel@toc {english}{}\relax 
+\babel@toc {vietnamese}{}\relax 
+\babel@toc {english}{}\relax 
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {3.1}{\ignorespaces Simulation and evaluation tools for quantum scheduling}}{19}{table.caption.9}%
+\contentsline {table}{\numberline {3.2}{\ignorespaces Comparison of quantum circuit scheduling works}}{21}{table.caption.10}%
+\contentsline {table}{\numberline {3.3}{\ignorespaces Original experimental setups of the re-implemented works}}{23}{table.3.3}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {5.1}{\ignorespaces Characteristics of the evaluated algorithms}}{37}{table.caption.23}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {7.1}{\ignorespaces IBM fake backends used in the experiments}}{59}{table.caption.42}%
+\contentsline {table}{\numberline {7.2}{\ignorespaces Experiment scenarios}}{60}{table.caption.43}%
+\contentsline {table}{\numberline {7.3}{\ignorespaces Experiment suites}}{61}{table.caption.44}%
+\contentsline {table}{\numberline {7.4}{\ignorespaces Preliminary results of the main experiment}}{64}{table.caption.50}%
+\contentsline {table}{\numberline {7.5}{\ignorespaces Average Friedman ranks, preliminary results}}{65}{table.caption.51}%
+\contentsline {table}{\numberline {7.6}{\ignorespaces Sensitivity of fidelity to the crosstalk factor}}{69}{table.caption.61}%
+\contentsline {table}{\numberline {7.7}{\ignorespaces Sensitivity to the queue and cutting policies}}{70}{table.caption.62}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {8.1}{\ignorespaces Algorithm-selection guidelines}}{74}{table.caption.63}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {9.1}{\ignorespaces Work plan of Phase 2}}{82}{table.caption.65}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {B.1}{\ignorespaces Circuit families of the dataset}}{98}{table.B.1}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {D.1}{\ignorespaces Fidelity of the re-implementations}}{103}{table.caption.67}%
+\contentsline {table}{\numberline {D.2}{\ignorespaces Baselines of the original works and their reported results}}{104}{table.caption.68}%

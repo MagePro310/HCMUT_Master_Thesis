@@ -1,0 +1,154 @@
+\newpage
+
+\chapter{Problem Formulation}
+\label{chap:method}
+
+This chapter formulates the static scheduling problem studied in Phase~1: the job and machine model (\cref{sec:problem-model}), circuit cutting and its sampling cost (\cref{sec:problem-cutting}), the schedule and its constraints (\cref{sec:problem-decision}), the objectives and the dominance relation (\cref{sec:problem-objectives}), and a lower bound on the makespan that holds for every algorithm (\cref{sec:problem-lb}). The algorithms that solve this problem are described in \cref{chap:algorithms}.
+
+\section{Job and machine model}
+\label{sec:problem-model}
+
+Let $\Jset=\{1,\dots,n\}$ be a set of jobs. Each job $j$ is a quantum circuit $C_j$ with $q_j$ logical qubits, a requested number of shots $s_j$, an arrival time $a_j$ and a priority $w_j$. Let $\Mset=\{1,\dots,m\}$ be a set of machines. Each machine $k$ is a QPU with a capacity of $Q_k$ physical qubits, a coupling graph $G_k$, a native gate set and a noise model $\mathcal{N}_k$, all taken from the calibration data of the corresponding IBM device.
+
+\begin{assumption}[Static scheduling]
+\label{as:static}
+All jobs are present from the start, i.e.\ $a_j = 0$ for every $j\in\Jset$. The set of machines is fixed and every machine is available at time $0$. The schedule is built \emph{once} before execution starts and is not changed during execution, except by the queue dispatching mechanism described in \cref{sec:fw-pipeline}.
+\end{assumption}
+
+\begin{assumption}[Non-preemption at batch level]
+\label{as:nonpreempt}
+A batch that has started on a machine runs to completion. The jobs of a batch start together and run the same number of shots $s_{k,\ell}$ of \cref{eq:duration}. If the jobs of a batch have different numbers of remaining shots, a job with shots left runs the rest in a later batch on the same machine. A job can therefore only be interrupted at a batch boundary, never in the middle of a shot.
+\end{assumption}
+
+\section{Circuit cutting}
+\label{sec:problem-cutting}
+
+A job with $q_j > \max_k Q_k$ cannot run on any machine and \emph{must} be cut. In addition, an algorithm may \emph{proactively} cut a job that fits, in order to fill spare capacity. Cutting job $j$ according to a size partition $\boldsymbol{\sigma}_j=(\sigma_{j,1},\dots,\sigma_{j,h})$ with $\sum_i \sigma_{j,i}=q_j$ creates $h$ child jobs (subcircuits). The parent then depends on all its children, and its result is reconstructed only when every child has finished. Each cut $e$, a two-qubit gate or a wire, is replaced by a quasi-probability decomposition $e=\sum_{i=1}^{\rho_e} a_{e,i}\,\Phi_{e,i}$ into $\rho_e$ local operations $\Phi_{e,i}$ with real coefficients $a_{e,i}$. The sampling overhead of the cut is
+\begin{equation}
+  \gamma_j \;=\; \prod_{e\in\mathcal{K}_j} \gamma_e,
+  \qquad \gamma_e=\lVert a_e\rVert_1^2 ,
+  \label{eq:overhead}
+\end{equation}
+where $\mathcal{K}_j$ is the set of cuts of job $j$, gate cuts and wire cuts together. For a CNOT/CZ gate the decomposition has $\rho_e=6$ terms and $\lVert a_e\rVert_1=3$, so $\gamma_e=9$: one gate cut gives $\gamma_j=9$ and two give $81$. For a wire (see below), $\rho_e=8$, $\lVert a_e\rVert_1=4$ and $\gamma_e=16$. $\gamma_e$ is thus the \emph{square} of the 1-norm of the decomposition, the value reported by \texttt{qiskit-addon-cutting}; it is the factor by which the number of shots must grow (\cref{prop:variance}), not the number of subexperiments $\rho_e$. By convention an uncut job has $\gamma_j=0$ (instead of the empty product $1$), so that the total overhead $\Gamma$ of \cref{sec:fw-metrics} counts only the jobs that are actually cut. Two policies generate the size partition of a mandatory cut:
+\begin{itemize}
+  \item \emph{greedy:} fill the target capacity $Q^\star$ first, e.g.\ $12$ qubits with $Q^\star=5$ give $(5,5,2)$;
+  \item \emph{half:} split into $\lceil q_j/Q^\star\rceil$ parts of nearly equal size, e.g.\ $(4,4,4)$.
+\end{itemize}
+
+\paragraph{Cut placement.}
+A size partition fixes only \emph{how many} qubits each child has; \emph{which} qubits go to which child determines the set of cut gates. The framework chooses the assignment $\lambda_j:\{1,\dots,q_j\}\to\{1,\dots,h\}$ with $|\lambda_j^{-1}(i)|=\sigma_{j,i}$ that minimises $\gamma_j$. In logarithmic form, this is a fixed-size partitioning problem of the qubit interaction graph with edge weights $\log\gamma_e$. It is solved exactly by enumeration when the number of assignments is at most $2\cdot10^5$ (which covers every circuit whose $O(4^{q_j})$ reconstruction is still feasible), and by a pairwise-swap local search otherwise. Ties are broken in favour of the assignment that is contiguous in qubit index. For example, for a 6-qubit Deutsch--Jozsa circuit split $(5,1)$, a contiguous assignment cuts $5$ CNOTs ($\gamma_j=9^5$), whereas the optimal assignment cuts only $1$ ($\gamma_j=9$). On the benchmarks of this thesis the procedure gives the same cost as the automatic cut finder of \texttt{qiskit-addon-cutting}, while keeping the subcircuit sizes requested by the algorithm.
+
+\paragraph{Subexperiments and the cut budget.}
+Each child runs all $\rho_j=\prod_{e\in\mathcal{K}_j}\rho_e$ subexperiments of the QPD, with $\rho_e=6$ for a CNOT and $\rho_e=8$ for a wire. For densely interacting circuits such as QFT or Grover, every assignment cuts many gates, so $\rho_j$ and $\gamma_j$ explode (a 6-qubit QFT split $(5,1)$ needs $6^5$ subexperiments). The framework therefore enforces a \emph{cut budget} $\rho_{\max}$ (default $216=6^3$). A proactive cut over budget is skipped and the job runs whole. A job that is larger than every machine and cannot be cut within the budget is \emph{rejected}: it receives the state \textsc{Failed} with a reason and counts as a failed job.
+
+\paragraph{Wire cutting.}
+\label{par:wirecut}
+Besides gate cutting, the framework supports wire cutting without classical communication between subcircuits (LO)~\cite{peng2020simulating,brenner2023optimal}: the earlier subcircuit measures the cut qubit and the later one initialises a fresh qubit, following the QPD of the \texttt{Move} operation in \texttt{qiskit-addon-cutting}, with $\gamma_e=16$ and $\rho_e=8$ subexperiments per wire. Cut locations are chosen by the library's \texttt{find\_cuts} with the constraint that no subcircuit exceeds $Q^\star$ qubits; the result is checked, and the cut is infeasible if a subcircuit violates the constraint or the library reports an error. Because every wire cut adds one qubit to the total width of the subcircuits, wire cutting cannot produce a fixed size partition $\boldsymbol{\sigma}_j$. It is therefore used only where every subcircuit merely has to fit $Q^\star$, namely mandatory cuts and the algorithms that cut every circuit (\algo{FFD\_v2}, \algo{CutAndShoot}, \algo{NoTaDS}); the algorithms that cut to prescribed sizes (\algo{Adaptive\_FFD}, \algo{QuFlex}, \algo{SCIM\_MILQ\_Meta}, \algo{ResourceAware}) always cut gates. \algo{FitCut} is the exception in the other direction: it re-cuts oversized jobs with wire cuts following its own procedure, whatever cut type is configured (\cref{chap:algorithms}). The cut type is a factor of \RQ{5}; the other experiments use gate cuts, except for the wire cuts of \algo{FitCut}. Wire cutting with classical communication (LOCC)~\cite{brenner2023optimal}, which is cheaper but forces the two subcircuits to run in order or simultaneously, is not supported.
+
+\paragraph{Sampling cost and shots.}
+Cutting multiplies the decompositions of the individual cuts: job $j$ has $\rho_j$ subexperiments, subexperiment $i$ carries a coefficient $a_{j,i}$ that is the product of the corresponding coefficients of each cut, and $\langle O\rangle=\sum_i a_{j,i}\langle O\rangle_i$ for every observable $O$ of the original circuit, where $\langle O\rangle_i$ is the expectation of $O$ in subexperiment $i$. Every decomposition used in this thesis has coefficients of equal magnitude: $\pm\tfrac12$ for all $6$ terms of a CNOT and all $8$ terms of a wire. Hence $|a_{j,i}|=\sqrt{\gamma_j}/\rho_j$ for every $i$ and
+\begin{equation}
+  \sum_{i=1}^{\rho_j} a_{j,i}^2 \;=\; \frac{\gamma_j}{\rho_j},
+  \label{eq:coefsq}
+\end{equation}
+that is $1.5$ per cut CNOT and $2$ per cut wire.
+
+\begin{proposition}
+\label{prop:variance}
+Let $O$ be an observable with $\lVert O\rVert\le 1$, for example a Pauli-$Z$ operator used to reconstruct the distribution (\cref{sec:fw-pipeline}). If every subexperiment of job $j$ is sampled independently with $s$ shots and $\hat o_i$ is the sample mean of $O$ in subexperiment $i$, then the reconstructed estimate $\widehat{\langle O\rangle}=\sum_i a_{j,i}\,\hat o_i$ is unbiased and
+\begin{equation*}
+  \operatorname{Var}\widehat{\langle O\rangle} \;\le\; \frac{1}{s}\sum_{i} a_{j,i}^2 \;=\; \frac{\gamma_j}{\rho_j}\cdot\frac{1}{s}.
+\end{equation*}
+To reach the same variance bound $1/s_j$ as the uncut circuit run with $s_j$ shots, each subexperiment needs $s=s_j\gamma_j/\rho_j$ shots, i.e.\ $\gamma_j s_j$ shots in total.
+\end{proposition}
+\begin{proof}
+The $\hat o_i$ are independent, $\mathbb{E}\,\hat o_i=\langle O\rangle_i$ and $\operatorname{Var}\hat o_i\le 1/s$ because every measurement outcome of $O$ lies in $[-1,1]$. Linearity of expectation and additivity of variance give the first two claims; the last follows from \cref{eq:coefsq}.
+\end{proof}
+
+\noindent The framework runs each subexperiment with exactly the $s_j$ shots of the original job, $\rho_j s_j$ shots in total, so that every algorithm uses the same number of shots. By \cref{prop:variance}, the variance bound of every reconstructed expectation is therefore at most $\gamma_j/\rho_j$ times that of the uncut circuit. The budget $\rho_{\max}=216$ allows at most three gate cuts ($6^3$) or two wire cuts ($8^2$), so this factor never exceeds $1.5^3\approx3.4$ for gate cuts and $2^2=4$ for wire cuts. Conversely, keeping the precision of the uncut circuit would make batches with children run exactly $\gamma_j/\rho_j$ times longer. The total overhead $\Gamma$ is reported separately so that readers can convert (\cref{sec:threats}).
+
+\section{Schedule and constraints}
+\label{sec:problem-decision}
+
+The output of an algorithm is a schedule $S=(\boldsymbol{\sigma},\mathbf{h},x,\pi,E)$ with five components:
+\begin{enumerate}
+  \item a cutting decision $\boldsymbol{\sigma}_j$ for each job, with $\boldsymbol{\sigma}_j=(q_j)$ if the job is not cut;
+  \item a shot-splitting decision $\mathbf{h}$: a job (root or child) can be split into shards $j^{(1)},\dots,j^{(h_j)}$ with $\sum_i s_{j^{(i)}}=s_j$; each shard is a separate job, and the results of the shards are concatenated when the last one finishes (\cref{sec:fw-pipeline}). The first two components yield the set of executable jobs $\Jset'$;
+  \item a machine assignment $x_{jk}\in\{0,1\}$ with $\sum_k x_{jk}=1$ for every $j\in\Jset'$, and $x_{jk}=0$ if $q_j>Q_k$;
+  \item a dispatch order $\pi_k$ on the queue of each machine;
+  \item a set of precedence constraints $E\subseteq\Jset'\times\Jset'$: $(i,j)\in E$ means that $j$ may start only after $i$ has finished.
+\end{enumerate}
+Algorithms use $E$ to restrict multi-programming, for instance the barrier between two consecutive bins of \algo{FFD} (\cref{alg:ffd}) or the sequential chain on each machine of \algo{LPT}. The dependency of a parent on its children (\cref{sec:problem-cutting}) is added by the framework and is not a decision of the algorithm.
+
+Algorithms do not choose batches directly. During execution, each machine $k$ runs batches $B_{k,1}, B_{k,2},\dots$ one after another, and each batch is formed by the framework's dispatcher when the machine becomes free: it consists of jobs assigned to $k$ that are ready (all their constraints in $E$ satisfied), chosen in the order $\pi_k$ and according to the queue policy $\theta\in\{\text{strict},\text{backfill}\}$ (\cref{sec:fw-pipeline}). A batch is a set of jobs that run simultaneously on disjoint qubit regions, so it must satisfy the capacity constraint
+\begin{equation}
+  \sum_{j\in B_{k,\ell}} q_j \;\le\; Q_k \qquad \forall k,\ell .
+  \label{eq:capacity}
+\end{equation}
+If a batch contains no cut child, its circuits are combined into one composite circuit $\widetilde{C}^{(1)}_{k,\ell}=\bigotimes_{j\in B_{k,\ell}} C_j$, which is compiled for machine $k$. If it contains children, the batch runs $\rho_B=\max_{j\in B_{k,\ell}}\rho_j$ composite circuits $\widetilde{C}^{(1)}_{k,\ell},\dots,\widetilde{C}^{(\rho_B)}_{k,\ell}$ one after another ($\rho_j=1$ for an uncut job). Composite circuit $i$ contains subexperiment $i$ of every child in the batch; a child with fewer subexperiments cycles through its own, and an uncut job appears only in the first composite circuit. The duration of the batch is
+\begin{equation}
+  p_{k,\ell} \;=\; s_{k,\ell}\sum_{i=1}^{\rho_B}\Bigl(\tau_k\!\bigl(\mathrm{T}_k(\widetilde{C}^{(i)}_{k,\ell})\bigr) + \tau^{\mathrm{rep}}_k\Bigr),
+  \qquad s_{k,\ell}=\min_{j\in B_{k,\ell}} \bigl(s_j - s^{\mathrm{done}}_j\bigr),
+  \label{eq:duration}
+\end{equation}
+where $\mathrm{T}_k$ is compilation for machine $k$, $\tau_k(\cdot)$ is the estimated duration of one shot computed from the backend's gate and measurement durations, $\tau^{\mathrm{rep}}_k$ is the repetition delay between two shots (\texttt{rep\_delay}, $250\,\mu$s on the IBM backends used), and $s^{\mathrm{done}}_j$ is the number of shots job $j$ has already completed. For a batch without children, $\rho_B=1$ and \cref{eq:duration} is the familiar $s_{k,\ell}(\tau_k+\tau^{\mathrm{rep}}_k)$. A child with $\rho_j$ subexperiments thus occupies its machine for at least $\rho_j s_j$ shots: this is the time cost of cutting, next to the precision cost of \cref{prop:variance}.
+
+Because batches are formed during execution, the value of every objective depends on both the schedule and the queue policy. We write $\Phi(S,\theta)$ for the execution outcome: the set of batches with their start and finish times, uniquely determined once the seeds are fixed (\cref{sec:fw-fairness}). Every metric of \cref{sec:fw-metrics} is a function of $\Phi(S,\theta)$; for instance $\cmax(S,\theta)$ is the finish time of the last batch. $\Phi$ has no closed form, because the duration of a batch depends on how its composite circuit is compiled. This is why every algorithm is evaluated by the same simulation environment rather than by its own internal objective.
+
+\section{Objectives and dominance}
+\label{sec:problem-objectives}
+
+The problem is inherently multi-objective. For a schedule $S$ and a policy $\theta$, we consider the objective vector, all of whose components are minimised,
+\begin{equation}
+  \mathbf{f}(S,\theta) \;=\; \bigl(\cmax,\ \overline{T},\ \overline{W},\ -\overline{F},\ -U,\ \Gamma\bigr),
+  \label{eq:objectives}
+\end{equation}
+made of the makespan, the mean turnaround and waiting times, the mean fidelity, the qubit utilisation and the total cutting overhead, defined precisely in \cref{sec:fw-metrics}. A schedule $S$ \emph{dominates} $S'$ if $f_i(S,\theta)\le f_i(S',\theta)$ for every component $i$, with strict inequality for at least one $i$~\cite{ehrgott2005multicriteria}. The schedules dominated by no other schedule form the Pareto set. The evaluated algorithms optimise, explicitly or implicitly, different components of $\mathbf{f}$ or a scalarisation of them (\cref{chap:algorithms}), and this difference causes the trade-offs analysed in \cref{chap:experiments}.
+
+\paragraph{Pareto front between algorithms.}
+The Pareto front of \RQ{2} is built on two main objectives, makespan and fidelity, over the set of evaluated algorithms rather than over the whole space of schedules. Since the absolute values of both quantities vary widely between workloads, they are normalised within each \emph{workload instance} $w$, i.e.\ one combination of scenario, benchmark, policy factors and seed:
+\begin{equation*}
+  r^{\mathrm{C}}_a(w)=\frac{\cmax^{a}(w)}{\min_b \cmax^{b}(w)},\qquad
+  r^{\mathrm{F}}_a(w)=\frac{\overline{F}^{a}(w)}{\max_b \overline{F}^{b}(w)},
+\end{equation*}
+where $b$ ranges over the algorithms with a result on $w$. Each algorithm $a$ is represented by one point: the geometric mean of $r^{\mathrm{C}}_a(w)$ and the arithmetic mean of $r^{\mathrm{F}}_a(w)$ over all $w$; the geometric mean is used for the makespan ratios so that no workload dominates the others. The Pareto front is the set of algorithms whose point is not dominated by the point of any other algorithm. Besides the front over the whole matrix, a separate front is built for each (scenario, benchmark) pair on the un-normalised means, because the workloads within such a pair have the same scale. An algorithm on the front of the means is not necessarily on the front of every single workload.
+
+\paragraph{Complexity.}
+\begin{proposition}
+\label{prop:nphard}
+Minimising $\cmax$ in this problem is strongly NP-hard, even with a single machine, no cutting, no shot splitting, and batch durations equal to the duration of the longest job in the batch.
+\end{proposition}
+\begin{proof}
+Take $m=1$ and let every job have the same duration $p$. A schedule with $L$ batches has $\cmax=Lp$, and each batch is a set of jobs whose total size does not exceed $Q_1$ by \cref{eq:capacity}. Minimising $\cmax$ is therefore equivalent to packing the sizes $q_j$ into as few bins of capacity $Q_1$ as possible, i.e.\ bin packing, which is strongly NP-hard.
+\end{proof}
+
+\noindent No polynomial algorithm is therefore expected to find optimal schedules at scale unless P$=$NP. The exact optimisation algorithms of this study (\algo{QGroup}, \algo{MILQ}, \algo{NoTaDS}) only optimise a simplified model of the problem, within a solver time limit (\cref{tab:algos}).
+
+\section{A lower bound on the makespan}
+\label{sec:problem-lb}
+
+To compare makespans across scenarios of different sizes and to know how far a schedule is from optimal, we use a lower bound that holds for every algorithm. Let $|C|_q$ be the number of logical qubits of circuit $C$, let
+\begin{equation*}
+  \omega_{k,\ell} \;=\; s_{k,\ell}\sum_{i=1}^{\rho_B} |\widetilde{C}^{(i)}_{k,\ell}|_q\Bigl(\tau_k\!\bigl(\mathrm{T}_k(\widetilde{C}^{(i)}_{k,\ell})\bigr)+\tau^{\mathrm{rep}}_k\Bigr)
+\end{equation*}
+be the qubit-seconds occupied by batch $B_{k,\ell}$, and $\Omega=\sum_{k,\ell}\omega_{k,\ell}$. Let $\Jset^{\mathrm{run}}\subseteq\Jset$ be the root jobs that are not rejected by mandatory cutting, and $\tau^{\mathrm{rep}}_{\min}=\min_k \tau^{\mathrm{rep}}_k$.
+
+\begin{proposition}
+\label{prop:lb}
+For every schedule $S$ and every policy $\theta$ under which all jobs of $\Jset^{\mathrm{run}}$ complete,
+\begin{equation}
+  \cmax(S,\theta) \;\ge\; \mathrm{LB} \;:=\; \frac{\Omega_0}{\sum_k Q_k},
+  \qquad \Omega_0=\tau^{\mathrm{rep}}_{\min}\sum_{j\in\Jset^{\mathrm{run}}} q_j s_j .
+  \label{eq:lb}
+\end{equation}
+\end{proposition}
+\begin{proof}
+Every shot of a composite circuit lasts at least $\tau^{\mathrm{rep}}_{\min}$, and during that shot every logical qubit of the circuit is occupied. An uncut root job runs its $s_j$ shots on $q_j$ qubits. Gate cutting replaces it by children whose widths sum to $q_j$, each running at least $s_j$ shots; wire cutting makes the widths sum to more than $q_j$; shot splitting keeps the total number of shots. Hence $\Omega\ge\Omega_0$. On the other hand, at any time machine $k$ runs at most one composite circuit with at most $Q_k$ logical qubits by \cref{eq:capacity}, so $\Omega\le\cmax\sum_k Q_k$.
+\end{proof}
+
+\noindent The bound ignores the circuit duration $\tau_k$ and the subexperiments, so it is tight when $\tau^{\mathrm{rep}}$ dominates each shot, as for the small circuits of this study (\cref{sec:bg-circuits}). Combined with the utilisation $U=\Omega/(\cmax\sum_k Q_k)$ of \cref{eq:util}, the ratio between the makespan and the lower bound factors into two terms:
+\begin{equation}
+  \frac{\cmax}{\mathrm{LB}} \;=\; \underbrace{\frac{1}{U}}_{\text{idle qubits}}\;\cdot\;\underbrace{\frac{\Omega}{\Omega_0}}_{\text{inflated work}} .
+  \label{eq:lbdecomp}
+\end{equation}
+The first factor measures the qubit space--time left idle, through poor packing, barriers or idle machines. The second measures the work in excess of the minimum, through the duration of compiled circuits and above all through the $\rho_j$ subexperiments of cut children. Proactive cutting can raise $U$ but also raises $\Omega/\Omega_0$ by a factor of order $\rho_j$; \cref{eq:lbdecomp} separates the two effects in the analysis of \RQ{1} and \RQ{2}. It also explains the preliminary observation of \cref{subsec:prelim-rq2} that utilisation alone is a misleading objective once cutting is allowed.

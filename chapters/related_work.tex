@@ -1,0 +1,251 @@
+\newpage
+
+\chapter{Related Work}
+\label{chap:related}
+
+This chapter is a structured review of the literature on quantum circuit scheduling. It describes the review method (\cref{sec:rw-method}), proposes a taxonomy (\cref{sec:rw-taxonomy}), reviews the main groups of works (\cref{sec:rw-review}) and the simulation tools used to evaluate them (\cref{sec:rw-tools}), compares them in one table (\cref{sec:rw-comparison}), and derives the research gaps that position this thesis (\cref{sec:rw-gaps}). The comparison covers the whole field and records for each work whether it is re-implemented in the benchmark; for the 16 re-implemented works, \cref{tab:setup} also summarises the original experimental setup.
+
+\section{Review method}
+\label{sec:rw-method}
+
+The review follows the guidelines of Kitchenham and Charters~\cite{kitchenham2007guidelines}, combined with forward and backward snowballing~\cite{wohlin2014snowballing}.
+
+\paragraph{Sources and search string.}
+IEEE Xplore, the ACM Digital Library, ScienceDirect and arXiv (\texttt{quant-ph}, \texttt{cs.DC}, \texttt{cs.ET}) were searched with combinations of the following keywords: (\emph{quantum}) $\wedge$ (\emph{job scheduling} $\vee$ \emph{task placement} $\vee$ \emph{orchestration} $\vee$ \emph{resource management}) $\wedge$ (\emph{cloud} $\vee$ \emph{multi-QPU} $\vee$ \emph{multi-programming} $\vee$ \emph{circuit cutting} $\vee$ \emph{distributed}). The search covers 2019--2026, starting from the first work on QPU multi-programming~\cite{das2019multiprogramming}.
+
+\paragraph{Inclusion criteria.}
+A work is included if it
+\begin{enumerate}
+  \item proposes or evaluates a mechanism that \emph{assigns circuits or jobs to devices or to qubit regions}, together with an execution order or time;
+  \item contains a quantitative evaluation; and
+  \item is peer reviewed, or is a preprint with complete technical content.
+\end{enumerate}
+Works that \emph{use} quantum algorithms to solve classical scheduling problems are excluded, since that direction is the opposite of the problem studied here.
+
+\paragraph{Scope.}
+The review concentrates on three groups of works: (i) batch scheduling on QPU clusters, where a set of jobs is allocated at once; (ii) offline (static) scheduling, where all jobs are known in advance; and (iii) online schedulers that decide by batch, window or round, or that can take a whole batch as input. These works can be placed in the same static problem and compared directly. The other directions (multi-programming mapping on one QPU, schedulers specialised for variational algorithms, distributed execution over quantum links, and deadline scheduling with LOCC cuts) are described briefly to position the thesis.
+
+\paragraph{Outcome.}
+After screening titles and abstracts and reading the full texts, \todo{number} works were retained, of which 32 representative works are analysed in detail in \cref{tab:lit}. \todo{Record the number of works at each screening step; add a PRISMA diagram if required by the faculty.}
+
+\section{Taxonomy}
+\label{sec:rw-taxonomy}
+
+The works are classified along seven dimensions, which are also the columns of \cref{tab:lit}.
+\begin{description}
+  \item[D1 -- Arrival model.] \emph{Static} (T): a batch of jobs known in advance, scheduled once. \emph{Online by batch} (W): jobs arrive over time but are collected and scheduled by window or round. \emph{Online} (O): a decision is made for each job as it arrives.
+  \item[D2 -- Resource model.] A single QPU (1Q); a cluster of independent QPUs without quantum links (C); or modular/distributed QPUs with classical or quantum links between nodes (M).
+  \item[D3 -- Multi-programming.] Whether several circuits may run simultaneously on one QPU.
+  \item[D4 -- Cutting or splitting.] No cutting; cutting as a pre-processing step; \emph{proactive} cutting as a scheduling decision; or other forms of splitting, such as distribution over EPR pairs, shot splitting or stage splitting.
+  \item[D5 -- Objectives.] Time (makespan, completion time, waiting time), fidelity, utilisation, sampling overhead, monetary cost, deadlines, load balance.
+  \item[D6 -- Solution method.] Heuristic (H), exact optimisation with ILP/MILP/SMT/DP (E), metaheuristic or evolutionary (M), reinforcement learning (R).
+  \item[D7 -- Evaluation environment.] Real hardware (HW); noisy circuit simulation, where circuits are actually simulated (NS); abstract system simulation, where jobs are described by features and time or fidelity are estimated analytically (AS).
+\end{description}
+
+\section{Review of the main groups of works}
+\label{sec:rw-review}
+
+\subsection{Group A -- Multi-programming and mapping on a single QPU}
+Das et al.~\cite{das2019multiprogramming} first proposed running several programs simultaneously on one QPU. They partition qubits by reliability and disable multi-programming when fidelity drops below a threshold. QuCloud~\cite{liu2021qucloud} and its extension QuCloud+~\cite{liu2024qucloudplus} use community detection on a calibration-weighted coupling graph to partition qubits and reduce SWAPs between programs; QuCloud+ supports both 2D and 3D chips. QuMC~\cite{niu2023multiprogramming} adds a parallelism manager that chooses how many circuits run together, and a crosstalk-aware partitioning algorithm. Ohkura et al.~\cite{ohkura2022palloq} propose palloq with a software protocol for crosstalk detection, and show the trade-off between success rate and execution time.
+
+These works solve the \emph{mapping} problem: given a set of circuits, how to place them on one QPU. They do not decide \emph{which set} of circuits is multi-programmed together nor \emph{on which machine} of a cluster they run. The two layers are complementary. In the framework of this thesis the mapping layer is fixed to the default compiler so as to isolate the effect of the scheduling layer (see \cref{sec:threats}).
+
+\subsection{Group B -- Scheduling on QPU clusters: heuristics and optimisation}
+\paragraph{Heuristics and exact optimisation.}
+Ravi et al.~\cite{ravi2021iiswc} were the first to characterise jobs and devices on the IBM Quantum cloud. They later proposed adaptive job and resource management~\cite{ravi2021adaptive} that favours fidelity at low load and waiting time at high load. Kaewpuang et al.~\cite{kaewpuang2023stochastic} use two-stage stochastic programming to allocate qubits under uncertain demand, minimising reservation and usage costs. \algo{QGroup}~\cite{orenstein2024qgroup} considers a batch of jobs and optimises their parallel execution on several QPUs in two steps: it first groups jobs by dynamic programming, then packs the jobs of each group into time slots with a MILP so that the qubits in use never exceed the capacity. It is the closest work to the static, multi-programmed problem studied here, and it is part of the experiments. MILQ~\cite{seitz2023milq} formulates the same batch problem as a time-indexed MILP that minimises the makespan on a cluster of small QPUs, with setup times between configurations. Fulginiti et al.~\cite{fulginiti2026fidelity} predict the fidelity of a circuit on each device with a graph neural network and assign jobs by a weighted sum of predicted fidelity and load share. Qoncord~\cite{wang2024qoncord} specialises in variational algorithms (VQAs): an exploration phase runs on idle, noisy devices and a fine-tuning phase on high-fidelity ones. QuSplit~\cite{li2025qusplit} has a similar idea, splitting a VQE job into stages placed on backends with different noise levels, optimised with a genetic algorithm.
+
+\paragraph{Multi-objective orchestration systems.}
+QOS~\cite{giortamis2025qos} is an operating system for quantum resources with four components: an error mitigator, a fidelity estimator, a multi-programmer (based on a model of the compatibility of co-located jobs) and a multi-objective scheduler that trades a small loss of fidelity for a large reduction of waiting time. Qonductor~\cite{giortamis2025qonductor} extends this direction to hybrid quantum--classical applications on Kubernetes, using Pareto optimisation to balance job completion time and fidelity. Appel~\cite{appel2026transpilation} estimates the success probability of a job on every device before transpilation, keeps the devices above a threshold and chooses the one that finishes first, checking the estimate again after transpilation. QCOEM~\cite{pham2026qcoem} compares NSGA-II and NSGA-III for round-based assignment with three objectives (mean completion time, error rate and load imbalance) and then selects one schedule from the Pareto front with the AASF scalarising function.
+
+\subsection{Group C -- Reinforcement-learning-based scheduling}
+DRLQ~\cite{nguyen2024drlq} uses Rainbow DQN to place quantum tasks, reducing completion time and the number of reschedulings. QFOR~\cite{nguyen2026qfor} uses PPO with calibration data to balance fidelity and time according to user-chosen weights. Luo et al.~\cite{luo2025adaptive} build a gym environment simulating five IBM QPUs and compare four strategies (speed-first, fidelity-first, fair and PPO) for splitting a large job into subtasks over networked QPUs. Moirai~\cite{li2024moirai} orchestrates serverless quantum functions with a graph convolutional network and PPO. QRLQ~\cite{phan2026qrlq} replaces the neural network of a D3QN with a parameterised quantum circuit to balance cost and latency. SCIM MILQ~\cite{seitz2024scimmilq} is a scheduler for HPC systems with integrated QPUs that multi-programs small circuits and makes cutting part of the scheduling decision, with two methods: a scatter-search metaheuristic and a PPO agent that also accounts for noise. Its authors report a mean makespan reduction of about 25\%.
+
+\subsection{Group D -- Scheduling with circuit cutting and distributed execution}
+NoTaDS~\cite{bhoumik2023notads} uses an ILP to assign cut subcircuits to devices, maximising total fidelity under a per-device execution-time limit, and gives a polynomial-time graph method that matches the ILP when there are no more subcircuits than devices. FitCut~\cite{kan2024fitcut} turns a circuit into a weighted graph, cuts it bottom-up by communities to fit each worker's capacity, and schedules the subcircuits on heterogeneous workers. EC2S~\cite{du2024ec2s}, by the same group, extends this to multi-node systems with dynamic EPR pairs. Cut\&Shoot~\cite{bisicchia2024cutshoot,bisicchia2026cutshoot} combines circuit cutting with distributing the shots of each subcircuit over several QPUs. For distributed execution over quantum links, Ferrari et al.~\cite{ferrari2024execution} model the execution of a batch of DQC jobs as a parallel job scheduling problem, and Ni et al.~\cite{ni2026advanced} add a network-aware node selection heuristic and a PPO scheduler, compared with FIFO and LIST.
+
+Recent works turn \emph{proactive cutting} into a scheduling decision. QuFlex~\cite{kulkarni2025quflex} and QuMod~\cite{kulkarni2026qumod}, by the authors of \algo{QGroup}, extend its dynamic-programming grouping: after an initial schedule, they cut a job only if the subcircuits fit the remaining qubit ``slots'', stay within a sampling budget and do not increase the makespan. QuMod also distinguishes LO and LOCC cuts on modular QPUs. Dehaini et al.~\cite{dehaini2025deadline} consider heterogeneous QPU clusters with LOCC wire cuts and gate cuts, and maximise the number of requests completed before their deadline with simulated annealing, taking into account subcircuit dependencies and shot splitting. Howe et al.~\cite{howe2026resource} choose one of three plans per circuit: run it whole, cut it and run the pieces sequentially on one QPU, or cut it and distribute the pieces over several QPUs; they find that reconstruction dominates the cost of cutting.
+
+Conceptually, \algo{Adaptive\_FFD} in this study is close to QuFlex/QuMod in that it cuts only to fill spare capacity under a sampling-cost limit. The difference is that \algo{Adaptive\_FFD} is based on bin packing instead of dynamic programming.
+
+\section{Simulation tools and evaluation frameworks}
+\label{sec:rw-tools}
+
+Because quantum hardware is expensive and hard to access, most works are evaluated by simulation. iQuantum~\cite{nguyen2024iquantum} (based on CloudSim) and QSimPy~\cite{nguyen2025qsimpy} (based on SimPy and Gymnasium) are discrete-event simulators of quantum computing environments; QSimPy is designed for training reinforcement-learning agents. Others include QuCloudSim~\cite{zhou2025qucloudsim}, a digital twin of a large-scale quantum cloud~\cite{luo2025digitaltwin}, and the distributed quantum computing simulation framework of Ferrari and Amoretti~\cite{ferrari2024designframework}. These system simulators describe jobs by features (qubits, depth, shots) and estimate time or fidelity with analytical models from calibration data. They therefore scale to thousands of jobs, but they do not actually run the composite circuit of a multi-programmed batch nor reconstruct the result of a cut circuit. Conversely, works on multi-programming and cutting usually run real circuits on hardware or noisy simulators, but only on a few devices and with ad hoc scenarios.
+
+Regarding crosstalk, the noise models that Qiskit Aer builds from backends have no crosstalk component. The \texttt{pytket-qiskit} extension~\cite{pytketqiskit} has a crosstalk model for the Aer simulator, with always-on ZZ interactions and phase errors induced by two-qubit gates, but it needs physical parameters that fake backends do not have, and it requires converting circuits to pytket. Harper et al.~\cite{harper2024crosstalk} build a crosstalk simulator from tomography data of IBM devices. \Cref{tab:tools} places the framework of this thesis next to the existing tools.
+
+\begin{table}[t]
+\centering
+\caption[Simulation and evaluation tools for quantum scheduling]{Comparison of simulation and evaluation tools for quantum scheduling. ``Runs circuits'': actually simulates noisy circuits; ``MP'': multi-programming. \checkmark: yes; --: no; $\circ$: partially or indirectly. ``?'': not stated in the available text. \todo{QuCloudSim: only the bibliographic record was found; check the QCNC 2025 full text or drop the row.}}
+\label{tab:tools}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l >{\raggedright\arraybackslash}p{19mm} >{\raggedright\arraybackslash}p{16mm} c c c c c >{\raggedright\arraybackslash}p{19mm}@{}}
+\toprule
+Tool & Platform & Job model & \rotatebox{90}{Runs circuits} & \rotatebox{90}{MP} & \rotatebox{90}{Cut + reconstr.} & \rotatebox{90}{Fidelity} & \rotatebox{90}{Crosstalk} & Purpose \\
+\midrule
+iQuantum~\cite{nguyen2024iquantum} & Java / CloudSim & Abstract features & -- & -- & -- & -- & -- & Environment modelling \\
+QSimPy~\cite{nguyen2025qsimpy} & Python / SimPy + Gym & Features from MQT Bench & -- & -- & -- & -- & -- & DRL training \\
+QuCloudSim~\cite{zhou2025qucloudsim} & DES & ? & ? & ? & ? & ? & ? & Cloud simulation \\
+Digital twin~\cite{luo2025digitaltwin} & Python / SimPy & Gate counts, depth, shots & -- & -- & $\circ$ & Est. & -- & Digital twin of a quantum cloud \\
+QCloudGymEnv~\cite{luo2025adaptive} & Gymnasium & Real calibration & -- & -- & $\circ$ & Est. & -- & PPO training \\
+\midrule
+\textbf{This thesis} & Python / Qiskit Aer & MQT Bench circuits & \checkmark & \checkmark & \checkmark & Hellinger & $\circ$ & Benchmark of static algorithms \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Comparative summary}
+\label{sec:rw-comparison}
+
+\Cref{tab:lit} compares the works along the seven dimensions of the taxonomy. The last column states the relation of each work to the experiments of this thesis:
+\begin{itemize}
+  \item $\bullet$: re-implemented and evaluated (16 works, 17 algorithms; \cref{chap:algorithms});
+  \item $\circleddash$: in the scope of the static problem but \emph{not yet} included in the experiments, because they need LOCC cuts between QPUs or per-request deadlines, which the framework does not model;
+  \item $\circ$: not directly compatible, because the work solves a different problem (mapping on one QPU, variational algorithms, or distributed execution over quantum links) or needs assumptions the framework does not yet support.
+\end{itemize}
+
+\begin{landscape}
+\begin{table}[p]
+\centering
+\captionsetup{font=scriptsize}
+\renewcommand{\arraystretch}{0.92}
+\caption[Comparison of quantum circuit scheduling works]{Comparison of quantum circuit scheduling works along the taxonomy of \cref{sec:rw-taxonomy}. Legend:
+\textbf{D1} T: static, W: online by batch/window, O: online.
+\textbf{D2} 1Q: single QPU, C: cluster of independent QPUs, M: modular/distributed QPUs.
+\textbf{D4} P: cutting as pre-processing, separate from scheduling; A: proactive cutting as a scheduling decision; PT: distributed execution over inter-node links; Sh: shot splitting; St: stage splitting.
+\textbf{D5} t: time, F: fidelity, U: utilisation, $\gamma$: sampling overhead, \$: monetary cost, D: deadline, L: load balance.
+\textbf{D6} H: heuristic, E: exact (ILP/MILP/SMT/DP), M: metaheuristic, R: reinforcement learning.
+\textbf{D7} HW: real hardware, NS: noisy circuit simulation, AS: abstract system simulation.
+\textbf{Exp.} $\bullet$: re-implemented and evaluated; $\circleddash$: in scope, not yet evaluated; $\circ$: not directly compatible.
+Cells were checked against the full text of each work, except QuFlex, whose cells follow its description in QuMod~\cite{kulkarni2026qumod}.}
+\label{tab:lit}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l l c c c c l c c c@{}}
+\toprule
+Work & Venue & D1 & D2 & D3 MP & D4 Cut & D5 Objectives & D6 & D7 & Exp. \\
+\midrule
+\multicolumn{10}{@{}l}{\textit{Group A -- Multi-programming and mapping on a single QPU}} \\
+Das et al.~\cite{das2019multiprogramming} & MICRO 2019 & T & 1Q & \checkmark & -- & F, U & H & HW/NS & $\circ$ \\
+QuCloud~\cite{liu2021qucloud} & HPCA 2021 & T & 1Q & \checkmark & -- & F & H & HW & $\circ$ \\
+QuMC~\cite{niu2023multiprogramming} & Quantum 2023 & T & 1Q & \checkmark & -- & F, U & H & HW & $\circ$ \\
+palloq~\cite{ohkura2022palloq} & IEEE TQE 2022 & T & 1Q & \checkmark & -- & F, t & H & HW & $\circ$ \\
+QuCloud+~\cite{liu2024qucloudplus} & ACM TACO 2024 & T & 1Q & \checkmark & -- & F & H & NS & $\circ$ \\
+\midrule
+\multicolumn{10}{@{}l}{\textit{Group B -- Scheduling on QPU clusters (heuristics, optimisation, metaheuristics)}} \\
+Ravi et al.~\cite{ravi2021adaptive} & QCE 2021 & O & C & -- & -- & t, F & H & NS, AS & $\bullet$ \\
+Kaewpuang et al.~\cite{kaewpuang2023stochastic} & NOMS 2023 & T & C & -- & -- & \$ & E & AS & $\circ$ \\
+\textbf{QGroup}~\cite{orenstein2024qgroup} & QCE 2024 & T & C & \checkmark & -- & t, F & E & AS & $\bullet$ \\
+MILQ~\cite{seitz2023milq} & arXiv 2023 & T & C & \checkmark & -- & t & E & AS & $\bullet$ \\
+Fulginiti et al.~\cite{fulginiti2026fidelity} & SFWM 2026 & T & C & -- & -- & F, L & H & AS & $\bullet$ \\
+Appel~\cite{appel2026transpilation} & arXiv 2026 & O & C & -- & -- & F, t & H & AS, NS, HW & $\bullet$ \\
+Qoncord~\cite{wang2024qoncord} & MICRO 2024 & O & C & -- & -- & t, F & H & NS & $\circ$ \\
+QuSplit~\cite{li2025qusplit} & QMI 2025 & T & C & -- & St & t, F & M & HW/NS & $\circ$ \\
+QOS~\cite{giortamis2025qos} & OSDI 2025 & O & C & \checkmark & P & t, F, U & H & HW, AS & $\bullet$ \\
+Qonductor~\cite{giortamis2025qonductor} & SC 2025 & O & C & -- & -- & t, F, U & M & HW, NS & $\bullet$ \\
+QCOEM~\cite{pham2026qcoem} & arXiv 2026 & W & C & -- & -- & t, F, L & M & AS & $\bullet$ \\
+\midrule
+\multicolumn{10}{@{}l}{\textit{Group C -- Reinforcement-learning-based scheduling}} \\
+DRLQ~\cite{nguyen2024drlq} & CLOUD 2024 & O & C & -- & -- & t & R & AS & $\bullet$ \\
+SCIM MILQ~\cite{seitz2024scimmilq} & QCE 2024 & W & C & \checkmark & A & t, F & M, R & AS & $\bullet$ \\
+Moirai~\cite{li2024moirai} & ICWS 2024 & O & C & -- & -- & t & R & AS & $\circ$ \\
+Luo et al.~\cite{luo2025adaptive} & ICPP 2025 & O & M & -- & PT & t, F & R & AS & $\circ$ \\
+QFOR~\cite{nguyen2026qfor} & ACM TQC 2026 & O & C & -- & -- & t, F & R & AS & $\bullet$ \\
+QRLQ~\cite{phan2026qrlq} & arXiv 2026 & O & C & -- & -- & t, \$ & R & AS & $\circ$ \\
+Ni et al.~\cite{ni2026advanced} & Comput. Netw. 2026 & T & M & -- & PT & t, U & H, R & AS & $\circ$ \\
+\midrule
+\multicolumn{10}{@{}l}{\textit{Group D -- Scheduling with circuit cutting and distributed execution}} \\
+NoTaDS~\cite{bhoumik2023notads} & arXiv 2023 & T & C & -- & P & F, t & E, H & HW & $\bullet$ \\
+FitCut~\cite{kan2024fitcut} & QCE 2024 & T & C & -- & P & U, t & H & AS & $\bullet$ \\
+Cut\&Shoot~\cite{bisicchia2024cutshoot,bisicchia2026cutshoot} & QCE 2024, TQE 2026 & T & C & -- & P, Sh & F, t & H & NS & $\bullet$ \\
+Ferrari et al.~\cite{ferrari2024execution} & QCE 2024 & T & M & -- & PT & t & H & AS & $\circ$ \\
+EC2S~\cite{du2024ec2s} & arXiv 2024 & T & M & -- & P, PT & F, $\gamma$ & H & NS & $\circ$ \\
+QuFlex~\cite{kulkarni2025quflex} & SCI 2025 & W & C & \checkmark & A & t, F & E, H & AS, HW & $\bullet$ \\
+Dehaini et al.~\cite{dehaini2025deadline} & arXiv 2025 & T & C & \checkmark & A (LOCC) & D, t & M & AS & $\circleddash$ \\
+QuMod~\cite{kulkarni2026qumod} & arXiv 2026 & W & M & \checkmark & A (LO/LOCC) & t, F & E, H & AS & $\circleddash$ \\
+Howe et al.~\cite{howe2026resource} & arXiv 2026 & T/O & C & $\circ$ & A & t, F & H & NS, HW & $\bullet$ \\
+\midrule
+\textbf{This thesis (Phase 1)} & -- & T & C & \checkmark & P, A, Sh & t, F, U, $\gamma$ & H, E, M, R & NS & 32 algorithms \\
+\bottomrule
+\end{tabular}
+\end{table}
+\end{landscape}
+
+\Cref{tab:setup} summarises the original experimental setup of the 16 re-implemented works: the problem each one solves, its evaluation environment, the QPUs and workloads used, the baselines and the reported metrics. It illustrates gaps G1 and G2 below directly. Only works by the same group share an evaluation environment (QGroup and QuFlex, QOS and Qonductor, DRLQ and QFOR), and even then the QPU sets or workloads differ; baselines are mostly simple policies implemented by the authors themselves; and every work reports its own set of metrics. The results each work reports against its baselines are listed in \cref{tab:baselines} (\cref{app:fidelity}).
+
+\begin{landscape}
+{\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{0.95}
+\captionsetup{font=scriptsize}
+\setlength{\LTcapwidth}{\linewidth}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{24mm}>{\raggedright\arraybackslash}p{12mm}>{\raggedright\arraybackslash}p{7mm}>{\raggedright\arraybackslash}p{24mm}>{\raggedright\arraybackslash}p{36mm}>{\raggedright\arraybackslash}p{45mm}>{\raggedright\arraybackslash}p{30mm}>{\raggedright\arraybackslash}p{34mm}c@{}}
+\caption[Original experimental setups of the re-implemented works]{Original experimental setups of the 16 works re-implemented in this thesis, grouped by the tiers of \cref{tab:algos}. \textbf{Problem}: D1 (T, W, O), MP: multi-programming (D3); cuts (D4): P pre-processing, A proactive, Sh shot splitting. \textbf{M} (D6): H heuristic, E exact, M metaheuristic, R reinforcement learning. \textbf{Evaluation} (D7): HW real hardware, NS noisy circuit simulation, AS abstract system simulation. \textbf{Code}: \checkmark{} code published, -- not stated. ``?'': not verified from the full text. \todo{Check the TQE 2026 version of Cut\&Shoot (full text not yet read); verify whether NoTaDS ran on real devices or through Qiskit Runtime, whether QCOEM simulates circuits, and whether QOS publishes code.}}
+\label{tab:setup}\\
+\toprule
+Work & Problem & M & Evaluation & QPUs / backends & Workload & Baselines in the paper & Reported metrics & Code \\
+\midrule
+\endfirsthead
+\multicolumn{9}{@{}l}{\textit{\Cref{tab:setup} (continued)}} \\
+\toprule
+Work & Problem & M & Evaluation & QPUs / backends & Workload & Baselines in the paper & Reported metrics & Code \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\multicolumn{9}{@{}l}{\textit{Tier 1 -- batch scheduling on QPU clusters}} \\
+QGroup~\cite{orenstein2024qgroup}, QCE 2024 & T; MP & E & AS (SimPy) & Calibration of 15 IBM devices & 2\,750 small circuits arriving together; a small diverse queue; shots multiples of 500, up to 5\,000 & Sequential RR; Parallel RR ($0.75Q$); QuCloud+ & Queue length, $T_{\mathrm{wait}}$, $T_{\mathrm{run}}$, $T_{\mathrm{total}}$, LPST, workload changes & -- \\
+QuFlex~\cite{kulkarni2025quflex}, SCI 2025 & W; MP; A & E, H & AS (SimPy); HW for cutting experiments & Calibration of 11 IBM devices; \texttt{ibm\_cleveland} (127 qubits) & 3\,000 random circuits; 133 MQT Bench circuits; MQT Bench + QUEKO; RevLib; Poisson arrivals, windows of 50 jobs & Sequential RR; Parallel RR ($0.75Q$); QuCloud+ (modified); QGroup & Queue length, $T_{\mathrm{wait}}$, $T_{\mathrm{run}}$, $T_{\mathrm{total}}$, LPST & -- \\
+MILQ~\cite{seitz2023milq}, arXiv 2023 & T; MP & E & AS (random durations) & 2 QPUs (5, 5 qubits); 3 QPUs (5, 6, 20 qubits) & 10 batches of 7 random MQT Bench circuits & FFD & Makespan, solve time & \checkmark \\
+SCIM MILQ~\cite{seitz2024scimmilq}, QCE 2024 & W; MP; A & M, R & AS (Azure Resource Estimator, Mapomatic) & 2 devices (5, 7 qubits); plus one 5-qubit device & 10 batches of 5 MQT Bench circuits; random initial queues & FFD of MILQ & Makespan, schedule cost $P_{\max}$, noise & \checkmark \\
+QCOEM~\cite{pham2026qcoem}, arXiv 2026 & W & M & ? (QNodes emulated from calibration snapshots) & 5 QNodes from IBM \texttt{FakeBackendV2} & MQT Bench (incl.\ VQE, QAOA), 2--15 qubits; Poisson arrivals, $\lambda=2$ jobs/s & Greedy; Round-Robin; Random & Mean completion time, mean fidelity, load imbalance, rescheduling rate, scheduling cost & -- \\
+Howe et al.~\cite{howe2026resource}, arXiv 2026 & T/O; A & H & NS (Aer); HW & 3 simulated QPUs of 7, 9, 11 qubits (sweeps 2--8, up to 128); \texttt{ibm\_kingston}, \texttt{ibm\_fez} & GHZ, random CX, QFT, QAOA-like, VQE-like; 3--14 qubits; 40 jobs; 2\,000 shots & The paper's own plans A/B/C & Median and P90 latency, cost breakdown, decision time, SLO attainment & -- \\
+Fulginiti et al.~\cite{fulginiti2026fidelity}, SFWM 2026 & T & H & AS (fidelity from calibration) & 3 devices from two IQM QPUs at LRZ: EQE1 (53 qubits, split in halves), QExa20 (20 qubits) & 17\,056 extended MQT Bench circuits; test set of 5\,117 & Round-Robin; Oracle; GT-Weighted & GNN $R^2$ and RMSE; fidelity; load distribution & \checkmark \\
+Cut\&Shoot~\cite{bisicchia2026cutshoot}, TQE 2026 & T; P, Sh & H & ? & ? & ? & Vanilla; cut-only; shotwise-only & Output distribution error, execution time & \checkmark \\
+NoTaDS~\cite{bhoumik2023notads}, arXiv 2023 & T; P & E, H & HW? & 12 IBMQ devices, 5--27 qubits & Single circuits of 6, 10 and 28 qubits (adder, RealAmplitudes, Trotter, BV, \ldots), split in two & Uncut circuit on the best device (mapomatic) & Fidelity (with and without readout mitigation), execution time & \checkmark \\
+FitCut~\cite{kan2024fitcut}, QCE 2024 & T; P & H & AS (cut time measured on CPU; utilisation analytical) & Workers limited to 15 or 20 qubits; 4 workers of 25, 25, 20, 15 qubits & Adder, BV, HWEA, Supremacy; 30--120 qubits & CKT cut finder; modularity-only & Cut-finding time, number of cuts, utilisation & -- \\
+\midrule
+\multicolumn{9}{@{}l}{\textit{Tier 2 -- online schedulers, given the whole batch in this thesis}} \\
+Qonductor~\cite{giortamis2025qonductor}, SC 2025 & O & M & HW (data for the estimator); NS (fake backends) & Open-access IBM QPUs & Random circuits and over 70\,000 MQT Bench circuits, 2--130 qubits; 1\,500 jobs/hour from IBM monitoring data & FCFS & Mean fidelity, mean JCT, QPU utilisation & \checkmark \\
+QOS~\cite{giortamis2025qos}, OSDI 2025 & O; MP & H & HW (multi-programming); trace-based AS (scheduler) & IBM Kolkata (27 qubits); Auckland, Sherbrooke, Brisbane & 9 benchmarks from SupermarQ, MQT Bench, QASMBench; 8\,192 shots; 1\,500 jobs/hour & Multi-programming of Das et al.; no multi-programming; settings of $c$ & Hellinger fidelity, effective utilisation, waiting time, QPU load & ? \\
+Ravi et al.~\cite{ravi2021adaptive}, QCE 2021 & O & H & NS (Qiskit device models); queueing model & Models of 26 IBM devices & 9 benchmarks of 3--6 qubits (Toffoli, HS, BV, QAOA, VQE, \ldots); low, high, random load & Only-Fid; Only-WT & Fidelity (POS), waiting time & -- \\
+Appel~\cite{appel2026transpilation}, arXiv 2026 & O & H & AS; NS (Aer); HW & 8 simulated targets (5 IBM heavy-hex, Nighthawk, 2 trapped-ion); 6 real devices from 4 vendors (IBM, IQM, Rigetti, AQT) & Mirror circuits of 7 families, 4--14 qubits (102 circuits); 400 jobs, Poisson arrivals & Highest device fidelity; cheapest; shortest queue; random; transpile all candidates & Spearman correlation, MAE, regret, SLA violations, decision latency, waiting time & \checkmark \\
+DRLQ~\cite{nguyen2024drlq}, CLOUD 2024 & O & R & AS (QSimPy) & 10 IBM QNodes, 16--127 qubits & 12 MQT Bench applications, 2--50 qubits; 60 tasks per episode, Poisson arrivals; 1\,024 shots & Greedy; Round Robin; Random & Total completion time, number of reschedulings & -- \\
+QFOR~\cite{nguyen2026qfor}, ACM TQC 2026 & O & R & AS (QSimPy extended with calibration) & 5 IBM QNodes, 27--127 qubits (Auckland, Hanoi, Kolkata, Brisbane, Sherbrooke) & 16 MQT Bench algorithms, 2--27 qubits; Poisson arrivals & DQN; Round Robin; SEF; FDF; First Available Node & Relative fidelity, execution time & -- \\
+\midrule
+\textbf{This thesis} & T; MP; P, A, Sh & H, E, M, R & NS (Aer) & 2--6 IBM fake backends, 5--7 qubits & GHZ, QFT-E, DJ, Grover (MQT Bench), 2--10 qubits; 4--64 jobs & 11 reference policies (\cref{sec:reference}) & 11 metrics (\cref{sec:fw-metrics}) & \checkmark \\
+\end{longtable}}
+\end{landscape}
+
+\section{Research gaps and positioning}
+\label{sec:rw-gaps}
+
+\Cref{tab:lit,tab:tools} reveal five gaps.
+
+\paragraph{G1 -- No common comparison platform.}
+Almost every work is evaluated on its own simulator or scenario. Baselines are usually implemented by the authors themselves and limited to simple strategies such as FIFO, greedy, random or LIST~\cite{ni2026advanced,dehaini2025deadline,pham2026qcoem}. Two independently proposed algorithms are rarely placed side by side on the same workload, so published improvements (``$x\%$ lower completion time'') cannot be compared across papers.
+
+\paragraph{G2 -- Inconsistent metrics.}
+Quality is reported through many proxies: Hellinger fidelity, PST or log PST, estimated error rate, fidelity estimated from calibration data. Time is reported as makespan, job completion time or P90 latency. The sampling overhead of cutting is usually ignored or used only as a constraint, not reported as a metric.
+
+\paragraph{G3 -- System level and circuit level are disconnected.}
+System simulators (groups B and C) scale well but estimate fidelity analytically and never run composite circuits. Multi-programming and cutting works (groups A and D) measure real fidelity but do not pose the problem at cluster level with several scheduling algorithms.
+
+\paragraph{G4 -- The static problem has not been isolated.}
+Most recent works are online, where the quality of a scheduling decision is mixed with queue dynamics and the arrival process. The static problem is the building block of window-based schedulers (QuMod schedules windows of 50 jobs~\cite{kulkarni2026qumod}) and round-based ones (QCOEM~\cite{pham2026qcoem}), but it has not been studied empirically on its own.
+
+\paragraph{G5 -- Reproducibility.}
+Many works do not publish their code, seeds or library versions. Noisy simulation results depend on the seeds of both the compiler and the simulator, which makes such works hard to reproduce.
+
+\paragraph{Positioning of this thesis.}
+Phase~1 does not propose yet another scheduling algorithm. It targets G1--G5 for the static problem with:
+\begin{itemize}
+  \item a framework that actually runs composite circuits and subcircuits on noisy simulators, with one timing model for all algorithms (G3);
+  \item a unified metric set in which the sampling overhead is a metric of its own (G2);
+  \item a comparison of several algorithm families on the same workloads, with statistical tests (G1, G4);
+  \item experiment fingerprinting and open-source code (G5).
+\end{itemize}
+Every work compatible with the static problem on a cluster of independent QPUs can be implemented in this framework through its common algorithm interface (\cref{sec:alg-interface}). Sixteen such works have been re-implemented and are evaluated (\cref{tab:lit,tab:setup}). The two works in scope that are not yet included are the natural extension of the study (\cref{chap:conclusion}): Dehaini et al.\ and QuMod need LOCC cuts between QPUs, which the framework does not yet model, and Dehaini et al.\ also need per-request deadlines, which the static workloads do not have.

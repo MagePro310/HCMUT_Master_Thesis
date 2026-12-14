@@ -1,0 +1,249 @@
+\newpage
+
+\chapter{Experimental Design and Results}
+\label{chap:experiments}
+
+This chapter describes the experimental design of Phase~1 (\cref{sec:exp-backends,sec:exp-workload,sec:exp-matrix,sec:exp-rqmap,sec:exp-stats,sec:exp-env}) and reports the results. The full experiment matrix comprises $44\,800$ runs (the $32$ algorithms on every design) and is intended for a compute server. At the time of writing, a pilot study with an earlier version of the framework and six algorithms (192 runs) has been completed; \cref{sec:exp-prelim} reports it, and \cref{sec:exp-full} contains the structure prepared for the full results.
+
+\section{Backends}
+\label{sec:exp-backends}
+
+\Cref{tab:backends} lists the fake backends used. Small devices were chosen deliberately, because both noisy simulation and the reconstruction of cut circuits ($O(4^{q})$) grow exponentially with the number of qubits.
+
+\begin{table}[t]
+\centering
+\caption[IBM fake backends used in the experiments]{IBM fake backends used in the experiments (calibration snapshots of retired devices). CX and readout errors are means over couplers and qubits; every machine has a repetition delay of $250\,\mu$s. \texttt{FakeLimaV2} and \texttt{FakeQuitoV2} are used only in the scaling study of \RQ{3}.}
+\label{tab:backends}
+\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Backend & Qubits & Topology & \shortstack{Mean CX\\error} & \shortstack{CX time\\(ns)} & \shortstack{Mean readout\\error} & $T_1$ ($\mu$s) \\
+\midrule
+\texttt{FakeBelemV2}   & 5 & T     & 0.0140 & 553 & 0.0304 & 80 \\
+\texttt{FakeBogotaV2}  & 5 & line  & 0.0284 & 537 & 0.0375 & 108 \\
+\texttt{FakeManilaV2}  & 5 & line  & 0.0100 & 368 & 0.0373 & 148 \\
+\texttt{FakeJakartaV2} & 7 & H     & 0.0092 & 353 & 0.0307 & 117 \\
+\texttt{FakeLimaV2}    & 5 & T     & 0.0111 & 405 & 0.0343 & 62 \\
+\texttt{FakeQuitoV2}   & 5 & T     & 0.0354 & 354 & 0.0507 & 62 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Workloads}
+\label{sec:exp-workload}
+
+Four MQT Bench circuit families with different structures are used:
+\begin{itemize}
+  \item GHZ: shallow, chain of interactions;
+  \item QFT on a GHZ state (\texttt{qftentangled}, QFT-E): deep, all-to-all interactions;
+  \item Deutsch--Jozsa (DJ): shallow, oracle-based; its ancilla qubit is not measured;
+  \item Grover: deep and iterative.
+\end{itemize}
+Plain QFT is not used: applied to $|0\cdots0\rangle$ it yields an exactly uniform output distribution, and noise also pushes distributions towards uniform, so its Hellinger fidelity is $1$ for every algorithm. \texttt{qftentangled} applies the QFT to a GHZ state: its interaction structure is as dense as QFT, but its output is not uniform (the Hellinger fidelity of the ideal distribution against the uniform one is only about $0.81$ for $3$--$7$ qubits). Its fidelity scale is therefore narrower than that of GHZ and DJ (with a floor of about $0.81$ instead of $2^{1-q}$; for DJ because the ancilla is not measured), so comparisons across families use ranks rather than absolute values. The number of two-qubit gates of a family directly determines its cutting cost and its fidelity degradation; \cref{tab:dataset-families} in the appendix lists depth, CX count and cut cost per family and size. Every job requests $s_j = 1024$ shots, and its size is drawn uniformly from $[q_{\min}, q_{\max}]$ (\cref{tab:scenarios}).
+
+\section{Scenario matrix}
+\label{sec:exp-matrix}
+
+\Cref{tab:scenarios} describes the scenarios. They grow along three axes: the number of jobs $n$, the number of machines $m$, and the ratio between circuit size and machine capacity, which determines how often mandatory cutting is needed. Each combination of scenario, benchmark, queue policy, cutting policy and cut type is run with $R=30$ independent seeds. The seed determines the size of every job, so each seed is a new workload instance with a random submission order; all jobs arrive at time $0$. QFT-E is capped at the largest machine of the cluster and Grover at $5$ qubits: both are densely interacting, so any cut exceeds the cut budget (a 6-qubit QFT split $(5,1)$ needs $6^5$ subexperiments), and a 6-qubit Grover circuit already has depth $\approx 800$ and a result dominated by noise. The whole matrix is declared in \texttt{experiments/matrix.yaml} of the repository and run with one command; each run executes in its own process with a time limit of $1800$\,s.
+
+\begin{table}[t]
+\centering
+\caption[Experiment scenarios]{Experiment scenarios. Clusters: $m=2$ is Belem and Bogota, $m=3$ adds Manila, $m=4$ adds Jakarta (7 qubits). The last column is the expected share of jobs larger than the largest machine (mandatory cut) when sizes are drawn uniformly; for QFT-E and Grover sizes are capped, so this share is $0$.}
+\label{tab:scenarios}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Scenario & $n$ & $m$ & $[q_{\min},q_{\max}]$ & Mandatory cuts \\
+\midrule
+S1 -- small          & 4  & 2 & $[2,7]$  & 33\% \\
+S2 -- medium         & 8  & 3 & $[2,7]$  & 33\% \\
+S3 -- many jobs      & 24 & 3 & $[2,6]$  & 20\% \\
+S4 -- large circuits & 12 & 4 & $[4,10]$ & 43\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Mapping research questions to experiments}
+\label{sec:exp-rqmap}
+
+\Cref{tab:suites} maps the research questions to the experiments of the \texttt{full} suite.
+\begin{itemize}
+  \item \RQ{1}: compare $\cmax$, $\cmax/\mathrm{LB}$, $\overline{T}$ and $\overline{W}$ on S1--S4 with the \emph{strict} and \emph{greedy} policies.
+  \item \RQ{2}: analyse $\overline{F}$, $\Gamma$ and crosstalk exposure; build the Pareto front of $\cmax$ and $\overline{F}$ (\cref{sec:problem-objectives}); analyse the sensitivity of $\overline{F}$ and of the ranking to $\kappa\in\{1,2,3,5\}$ on S2 with GHZ and DJ.
+  \item \RQ{3}: sweep $n\in\{4,8,16,32,64\}$ and $m\in\{2,3,4,6\}$ ($m=6$ adds Lima and Quito) with GHZ, sizes $[2,6]$ and $10$ seeds; measure $\cmax$, $U$ and the scheduling latency.
+  \item \RQ{4}: repeat \RQ{1}--\RQ{2} on the four benchmark families. For densely interacting families, circuit sizes are chosen so that no mandatory cut is needed; otherwise the share of rejected jobs is reported with the other metrics.
+  \item \RQ{5}: on S2 with GHZ and DJ, a full factorial design over the queue policy, the mandatory cutting policy and the cut type, $\{\text{strict},\text{backfill}\}\times\{\text{greedy},\text{half}\}\times\{\text{gate},\text{wire}\}$.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption[Experiment suites]{Experiment suites. Each run is one algorithm on one generated workload; every design is crossed with the $32$ algorithms. The pilot study of \cref{sec:exp-prelim} used an earlier version of the \texttt{local} suite with six algorithms.}
+\label{tab:suites}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.55\textwidth}rl@{}}
+\toprule
+Experiment & Design & Runs & Status \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{Suite \texttt{full} (compute server)}} \\
+\texttt{rq1\_rq2\_rq4} & S1--S4 $\times$ \{GHZ, DJ, QFT-E, Grover\} $\times$ 30 seeds & 15\,360 & \todo{pending} \\
+\texttt{rq2\_crosstalk} & S2 $\times$ \{GHZ, DJ\} $\times$ $\kappa\in\{1,2,3,5\}$ $\times$ 30 seeds & 7\,680 & \todo{pending} \\
+\texttt{rq3\_scaling} & $n\in\{4,\dots,64\}$ $\times$ $m\in\{2,3,4,6\}$ $\times$ GHZ $\times$ 10 seeds & 6\,400 & \todo{pending} \\
+\texttt{rq5\_policies} & S2 $\times$ \{GHZ, DJ\} $\times$ \{strict, backfill\} $\times$ \{greedy, half\} $\times$ \{gate, wire\} $\times$ 30 seeds & 15\,360 & \todo{pending} \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{Suite \texttt{local} (laptop)}} \\
+\texttt{main\_small} & \{S1, S2\} $\times$ \{GHZ, DJ\} $\times$ 5 seeds & 640 & \todo{pending} \\
+\texttt{crosstalk\_small} & S1 $\times$ GHZ $\times$ $\kappa\in\{1,3\}$ $\times$ 3 seeds & 192 & \todo{pending} \\
+\texttt{policies\_small} & S1 $\times$ GHZ $\times$ backfill $\times$ \{greedy, half\} $\times$ \{gate, wire\} $\times$ 3 seeds & 384 & \todo{pending} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Statistical analysis}
+\label{sec:exp-stats}
+
+Because the metrics are usually not normally distributed, non-parametric tests are used, following Dem\v{s}ar~\cite{demsar2006statistical}. The unit of comparison is a \emph{block}, i.e.\ one workload instance: a combination of experiment, scenario, benchmark, policy factors and seed on which every algorithm receives the same input (\cref{sec:fw-fairness}). The significance level is $\alpha=0.05$.
+
+\paragraph{Comparing many algorithms.}
+The Friedman test~\cite{friedman1937ranks} is applied to \emph{each} metric of \cref{sec:fw-metrics}, each in its own ``better'' direction. Every metric is tested once over all $32$ algorithms and once within each group (base, reference, Tier~1, Tier~2; \cref{tab:algos}), because only a comparison within a tier shows which work solves the same problem better; each test is run over the whole matrix and separately for each benchmark. If the null hypothesis is rejected, the Nemenyi post-hoc test is applied with critical difference $\mathrm{CD}=q_\alpha\sqrt{k(k+1)/(6N)}$, where $k$ is the number of algorithms and $N$ the number of blocks, and the result is shown as a critical-difference diagram.
+
+\paragraph{Ties.}
+Ranks within a block are mid-ranks: algorithms with the same value receive the same rank. Ties are frequent and have systematic causes. Two algorithms can produce exactly the same schedule: on most workloads the policy of \algo{SCIM\_MILQ\_RL} stops at the initial \algo{FFD} schedule (\cref{sec:learned}), so it coincides with \algo{FFD} on every metric except scheduling latency. Every algorithm that does not cut proactively has the same $\Gamma$, made of mandatory cuts only. A block in which all algorithms have the same value carries no information; if every block is like that, $p=1$ is reported instead of running the test. When two algorithms have a rank difference of $0$ because their schedules coincide, this is stated rather than read as two equally good methods.
+
+\paragraph{Missing runs.}
+A run that exceeds the $1800$\,s limit or stops with an error has no metric values. The Friedman test needs complete data in each block, so a block is kept in a comparison only if every algorithm of that comparison has a value (complete-case analysis); for paired tests the condition applies only to the two algorithms of the pair. This removes a block from the comparison of every algorithm at once, so it does not penalise the algorithm that timed out, and it may remove exactly the hardest workloads. The number of blocks $N$ actually used in each test, and for each algorithm the number of runs that timed out or failed, are therefore reported. Failed jobs \emph{inside} a completed run, such as jobs rejected for exceeding the cut budget, do not remove a block: they show in the success rate.
+
+\paragraph{Planned pairwise comparisons.}
+The planned pairs are each variant against the algorithm it extends (e.g.\ \algo{Adaptive\_FFD} against \algo{FFD}) and each work against the baselines of its own paper (\cref{tab:setup,tab:baselines}). For each pair, the Wilcoxon signed-rank test~\cite{wilcoxon1945individual} is applied to the blocks common to both algorithms. Blocks with a zero difference are dropped (Wilcoxon's original treatment), $p$-values use the normal approximation, and the effect size is $r=|z|/\sqrt{N_{\neq}}$, with $N_{\neq}$ the number of blocks with a non-zero difference. The numbers of blocks won, tied and lost are reported together with $r$, because when most blocks are ties a small $p$ reflects only the few remaining blocks. The Holm correction is applied over the family of planned pairs of the same metric and the same level of aggregation (whole matrix or one benchmark).
+
+\paragraph{Correlations.}
+To measure the relation between fidelity and the factors that may reduce it (\RQ{2}), Spearman's rank correlation $r_s$ between $\overline{F}$ and, in turn, $U$, crosstalk exposure, $\Gamma$ and $\cmax$ is computed at two levels. At the pooled level, $r_s$ is computed over all runs; it shows the general trend but mixes differences between workloads, for instance large circuits that have both low fidelity and long makespans. Within blocks, $r_s$ is computed across the algorithms of each block, and the mean and median of $r_s$ and the share of blocks with a significant correlation are reported. Within a block the workload is fixed and every difference comes from the scheduling decision, so this is the level used for conclusions.
+
+\section{Experimental environment}
+\label{sec:exp-env}
+
+\begin{sloppypar}
+The software stack is Python 3.12, Qiskit 2.3.1, Qiskit Aer 0.17.2, \texttt{qiskit-ibm-runtime} 0.45.0, \texttt{qiskit-addon-cutting} 0.10.0, MQT Bench 2.1.0, NumPy 2.4.1 and SciPy 1.15.3; the learned algorithms use PyTorch 2.12.1, PyTorch Geometric 2.8.1, Stable-Baselines3 2.9.0 and Gymnasium 1.3.0. The exact version of every library is stored with each result row. The models were trained once on the development machine (AMD Ryzen 5 5600H, 14\,GB RAM, NVIDIA RTX 3050 4\,GB), taking $6$ to $25$ minutes per algorithm, and are published with the code. Each run (one algorithm on one workload) has a time limit of $1800$\,s. \todo{Add the server used for the full suite (CPU, RAM, OS), from the \texttt{environment.txt} written by \texttt{run\_full.sh}.}
+\end{sloppypar}
+
+\section{Pilot results}
+\label{sec:exp-prelim}
+
+This section reports a pilot study run with an earlier version of the framework, at commit \texttt{80438dd}, which then contained six algorithms: the four base heuristics, \algo{QGroup} and \algo{CutAndShoot}. The pilot comprised 192 runs: \texttt{main\_small} (S1, S2 $\times$ GHZ, DJ $\times$ 5 seeds, 120 runs), a crosstalk sample (S1-GHZ, $\kappa\in\{1,3\}$, 3 seeds, 36 runs) and a policy sample (S1-GHZ, backfill, greedy and half, 3 seeds, 36 runs). All 192 runs completed and every job of every run succeeded (no failed, blocked or rejected jobs). Tables report mean $\pm$ standard deviation over seeds; figures report the median with interquartile-range whiskers. The number of seeds is small (5 for the main experiment, 3 for the sensitivity samples), so these results indicate trends and validated the pipeline; they will be replaced by the full matrix with 30 seeds and 32 algorithms. Since the pilot, wire cutting, the QFT-E workload and 26 further algorithms have been added and the framework has evolved, so the absolute numbers below are not directly comparable with the full results; the pilot is reported because it already exposes trade-offs that the full study is designed to test.
+
+\begin{table}[p]
+\centering
+\caption[Preliminary results of the main experiment]{Preliminary results of the main experiment (\texttt{main\_small}: strict queue, greedy cutting, $\kappa=2$, 5 seeds per block). Mean $\pm$ standard deviation; best mean in bold (lowest, except highest for $\overline{F}$). Times in virtual seconds.}
+\label{tab:prelim-main}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\textwidth}{!}{\input{chapters/tables/prelim_main}}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption[Average Friedman ranks, preliminary results]{Average Friedman ranks over the 20 instances (block $\times$ seed) of \texttt{main\_small} (1 = best; lowest is best for every metric except $\overline{F}$, where highest is best) and Friedman $p$-value. $X$: crosstalk exposure, $L$: scheduling latency. Best rank in bold.}
+\label{tab:prelim-ranks}
+\small
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{\input{chapters/tables/prelim_ranks}}
+\end{table}
+
+\subsection{RQ1: time performance}
+\label{subsec:prelim-rq1}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{images/results/prelim_time.pdf}
+\caption[Preliminary time metrics]{Time metrics of the main experiment. Makespan and turnaround time are normalised per seed by the best algorithm of that seed (1 = best), so that GHZ and DJ share one scale. Bars: median over 5 seeds; whiskers: interquartile range.}
+\label{fig:prelim-time}
+\end{figure}
+
+\Cref{tab:prelim-main,tab:prelim-ranks} and \cref{fig:prelim-time} show three groups. \textbf{\algo{FFD} has the shortest makespan} (average rank $1.98$), followed by \algo{QGroup} ($2.65$) and \algo{LPT} ($2.90$); the differences are significant (Friedman $p<0.001$). \textbf{The two algorithms that cut every job, \algo{FFD\_v2} and \algo{CutAndShoot}, have the longest makespans} (ranks $5.30$ and $4.90$). The effect is strongest on DJ, where a cut subcircuit can need $36$ or $216$ subexperiments instead of $6$ for GHZ (\cref{tab:dataset-families}): on S1-DJ the mean makespan of \algo{FFD\_v2} is $12.8$\,s against $5.6$\,s for \algo{FFD}. Since every subexperiment pays the $250\,\mu$s repetition delay for each of its shots, proactive cutting converts denser packing into much more machine time.
+
+\textbf{\algo{QGroup} has by far the best turnaround and waiting times} (ranks $1.20$ and $1.40$, $p<0.001$). On S2-DJ its mean turnaround is $3.9$\,s, against $8.6$--$20.0$\,s for the other algorithms. \algo{QGroup} runs the jobs with similar per-shot durations together and splits long jobs into shot shards across workloads, so short jobs are not stuck behind long ones. Makespan alone hides this effect: \algo{QGroup} and \algo{FFD} have similar makespans but very different mean completion times. \algo{LPT}, which runs one job at a time per machine, has the worst waiting time (rank $5.45$), as expected for the no-multi-programming baseline.
+
+\paragraph{Waiting time favours cutting algorithms.}
+The waiting-time ranks must be read with care for the algorithms that cut. \algo{FFD\_v2} has the worst turnaround time (rank $5.80$) but the third-best waiting time ($2.98$), and on S1-DJ its mean waiting time ($1.29$\,s) is lower than that of \algo{FFD} ($1.86$\,s) although its turnaround is $2.7$ times longer. The reason is the definition of $\overline{W}$ (\cref{sec:fw-metrics}): the busy time $e_j$ of a cut job is the union of the busy intervals of its children, and those intervals are long because every child runs all of its QPD subexperiments. Time spent executing subexperiments, which exist only because of the cut, therefore counts as service rather than waiting, and a long turnaround turns into a short waiting time. This is the same effect as for utilisation (\cref{subsec:prelim-rq2}): a metric that counts subexperiment work as useful work rewards cutting. For the cutting algorithms, $\overline{T}$ is the meaningful measure of user-perceived delay, and $\overline{W}$ is only comparable among algorithms with the same cutting decisions (\algo{FFD}, \algo{LPT} and \algo{QGroup}). \todo{For the full results, also report $\overline{W}$ with $e_j$ replaced by the busy time of the uncut circuit, so that cutting overhead counts as delay.}
+
+\subsection{RQ2: fidelity, cutting overhead and crosstalk}
+\label{subsec:prelim-rq2}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{images/results/prelim_quality_cost.pdf}
+\caption[Preliminary quality and cost metrics]{Quality and cost metrics of the main experiment: fidelity, total cutting overhead (log scale), qubit utilisation and scheduling latency (log scale). Median over 5 seeds; whiskers: interquartile range.}
+\label{fig:prelim-quality}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{images/results/prelim_tradeoff.pdf}
+\caption[Makespan--fidelity trade-off on S2]{Makespan--fidelity trade-off on S2. Each point is the mean over 5 seeds of one algorithm; makespan is normalised per seed by the best algorithm of the seed. The dashed line joins the non-dominated algorithms (Pareto front).}
+\label{fig:prelim-tradeoff}
+\end{figure}
+
+\paragraph{Fidelity.}
+Fidelity differences between algorithms are small compared with the differences between workloads (\cref{fig:prelim-quality}): the mean fidelity is $0.72$--$0.79$ on S1 and $0.67$--$0.78$ on S2, and the seed-to-seed spread is larger than the gap between algorithms. Over all instances the differences are nevertheless significant ($p=0.003$). \textbf{\algo{LPT} has the best average fidelity rank} ($2.45$), which is consistent with its role as the no-multi-programming baseline: a job that runs alone suffers no crosstalk from other jobs and gets the best qubits of the device. \algo{QGroup} is second ($2.75$), and is the best on S2-GHZ ($0.777$). \algo{FFD\_v2} has the lowest rank ($4.40$). The effect of proactive cutting depends on the family: on GHZ, cutting every job lowers fidelity in both scenarios (e.g.\ S2-GHZ: $0.744$ against $0.760$ for \algo{FFD}), whereas on DJ it slightly \emph{raises} it (S1-DJ: $0.746$ against $0.722$), presumably because the fragments are shallower and accumulate less noise, the rationale of Cut\&Shoot~\cite{bisicchia2024cutshoot}. \todo{Confirm with 30 seeds whether the fidelity loss of proactive cutting is significant (Wilcoxon \algo{FFD\_v2} vs \algo{FFD}).}
+
+\paragraph{Cutting overhead.}
+Proactive cutting multiplies the sampling overhead (\cref{fig:prelim-quality}). \algo{FFD\_v2} and \algo{CutAndShoot} have a total overhead $\Gamma$ that is $2.7$--$3.5$ times that of \algo{FFD} (e.g.\ S2-DJ: $374$ against $140$). \algo{Adaptive\_FFD} stays close to \algo{FFD} ($\Gamma=148$ on S2-DJ), because its threshold $\gamma_{\max}=81$ admits only cheap cuts. \algo{FFD}, \algo{LPT} and \algo{QGroup} only perform the mandatory cuts and therefore have identical overheads. $\Gamma$ is the theoretical overhead at a fixed shot budget, not the work actually executed: with the uniform allocation of the framework, each child runs all of its subexperiments with the full $s_j$ shots (\cref{sec:threats}). \todo{For the full results, report the total number of executed subexperiments and shots per run next to $\Gamma$; it is the quantity that determines the extra machine time of cutting.}
+
+\paragraph{Utilisation is a misleading objective.}
+\algo{FFD\_v2} and \algo{CutAndShoot} reach the highest qubit utilisation ($U\approx0.75$--$0.88$, against $0.49$--$0.62$ for the others), \emph{and} the longest makespans. Utilisation counts every qubit-second of every subexperiment as useful work, although these subexperiments only exist because of cutting. A scheduler that maximised utilisation would therefore favour cutting, which is exactly what lengthens the makespan and raises the sampling cost. Utilisation must be read together with $\Gamma$ (or normalised by the uncut work) whenever cutting is allowed.
+
+\paragraph{Trade-off.}
+\Cref{fig:prelim-tradeoff} shows that no algorithm dominates on S2: on GHZ the Pareto front is formed by \algo{FFD} (shortest makespan) and \algo{QGroup} (highest fidelity); on DJ by \algo{QGroup} and \algo{LPT}. The cutting-based algorithms are dominated on both families.
+
+\paragraph{Crosstalk sensitivity.}
+\Cref{tab:prelim-kappa} varies the crosstalk factor on S1-GHZ. Makespan does not depend on $\kappa$, since timing is independent of noise. The schedule with the highest exposure, \algo{FFD\_v2} ($X=0.36$), loses the most fidelity ($-1.9\%$ from $\kappa=1$ to $3$), and \algo{LPT}, with zero exposure on GHZ, is unaffected. For the other algorithms the changes ($-1.3\%$ to $+0.2\%$) are of the same order as the sampling noise of three seeds, and they do not follow the exposure strictly, so the full sweep $\kappa\in\{1,2,3,5\}$ with 30 seeds is needed to quantify the effect.
+
+\begin{table}[t]
+\centering
+\caption[Sensitivity of fidelity to the crosstalk factor]{Sensitivity of fidelity to the crosstalk factor $\kappa$ (S1-GHZ, strict, greedy, seeds 1--3). The $\kappa=2$ column is taken from \texttt{main\_small} restricted to the same seeds 1--3, so all columns average the same three workloads; it therefore differs from the 5-seed S1-GHZ mean of \cref{tab:prelim-main}. $X$: crosstalk exposure (independent of $\kappa$).}
+\label{tab:prelim-kappa}
+\small
+\input{chapters/tables/prelim_kappa}
+\end{table}
+
+\subsection{RQ3: decision latency}
+\label{subsec:prelim-rq3}
+
+The scheduling latency (\cref{fig:prelim-quality}, bottom right) separates \algo{QGroup} from the heuristics. \algo{QGroup} needs $0.10$--$1.27$\,s per decision, mostly to compile each job for each machine type in order to estimate its runtime and EPST, and to solve the MILPs. All other algorithms decide in under $10$\,ms. The latency of \algo{QGroup} grows with the number of jobs (from $0.16$\,s on S1-GHZ to $0.85$\,s on S2-DJ on average). Whether this growth stays acceptable for $n=64$ is the subject of the \texttt{rq3\_scaling} experiment. \todo{Fill in from the full suite.}
+
+\subsection{RQ5: queue and cutting policies}
+\label{subsec:prelim-rq5}
+
+\begin{table}[t]
+\centering
+\caption[Sensitivity to the queue and cutting policies]{Sensitivity of makespan (virtual seconds) to the queue policy and the mandatory cutting policy (S1-GHZ, seeds 1--3). The strict/greedy values come from \texttt{main\_small}.}
+\label{tab:prelim-policies}
+\small
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{\input{chapters/tables/prelim_policies}}
+\end{table}
+
+\Cref{tab:prelim-policies} shows that \textbf{backfilling only helps \algo{CutAndShoot}}, whose makespan drops by $18\%$ and whose utilisation rises from $0.82$ to $0.97$. For every other algorithm the strict and backfill results are identical. The reason is structural: \algo{FFD}, \algo{FFD\_v2}, \algo{Adaptive\_FFD} and \algo{LPT} set barrier dependencies between consecutive batches on a machine, and \algo{QGroup} prescribes its workloads exactly, so no later job is ever ready while the head of the queue is blocked. \algo{CutAndShoot} sets no dependencies, so backfilling can pack later shards next to blocked ones. The choice between greedy and half partitions for mandatory cuts changes makespan in both directions (from $-13.6\%$ for \algo{Adaptive\_FFD} to $+32.5\%$ for \algo{QGroup}); with three seeds and a single scenario, none of these changes can yet be considered significant.
+
+\section{Full experiment results}
+\label{sec:exp-full}
+
+\begin{sloppypar}
+\todo{This section will hold the results of the \texttt{full} suite ($44\,800$ runs). Run it with \texttt{bash experiments/run\_full.sh} on the compute server, then \texttt{experiments/summarize.py} and \texttt{experiments/analyze.py}. Every table reports the four groups of \cref{tab:algos} separately and marks the best value within each group; comparisons across groups use the best algorithm of each group and the Friedman test over all $32$ algorithms. Open each subsection with a one-sentence answer to its research question, then give the evidence.}
+\end{sloppypar}
+
+\subsection{RQ1: time performance on S1--S4}
+\todo{Table of $\cmax$, $\cmax/\mathrm{LB}$ with its two factors (\cref{eq:lbdecomp}), $\overline{T}$, $\overline{W}$ (mean $\pm$ std over 30 seeds) for S1--S4, GHZ, strict/greedy, per group. Gantt chart of representative algorithms of each group on one S2 instance. Planned pairs: each work against its own baselines (\cref{tab:baselines}).}
+
+\subsection{RQ2: fidelity, overhead and crosstalk}
+\todo{Pareto front $\cmax$ vs $\overline{F}$ over the 32 algorithms (normalised as in \cref{sec:problem-objectives}), point size $\propto\log\Gamma$; table of $\overline{F}$, $\Gamma$, number of cut jobs and crosstalk exposure on S2 per group; $\kappa$ sweep $\{1,2,3,5\}$; within-block Spearman correlations between $\overline{F}$ and $U$, exposure, $\Gamma$ and $\cmax$.}
+
+\subsection{RQ3: scalability}
+\todo{(a) $\cmax$ versus $n$ for each $m$, one panel per group; (b) scheduling latency and preparation time versus $n$ on a log scale; ranking stability of $\cmax$ and $U$ as $m$ grows; the $n$ at which the MILP-based algorithms (\algo{QGroup}, \algo{MILQ}, \algo{NoTaDS}) hit their time limits, if any.}
+
+\subsection{RQ4: workload sensitivity}
+\todo{Average Friedman ranks of $\cmax$ within each group per family (GHZ, QFT-E, DJ, Grover) with $p$-values; critical-difference diagrams (Nemenyi, $\alpha=0.05$) for each group and for all 32 algorithms; share of rejected jobs for dense families.}
+
+\subsection{RQ5: queue policy, cutting policy and cut type}
+\todo{Relative change of $\cmax$, $\Gamma$ and $\overline{F}$ for strict$\to$backfill, greedy$\to$half and gate$\to$wire cuts on S2 with GHZ and DJ, 30 seeds, per group, with Wilcoxon tests. For algorithms that never cut, the cut-type column reflects only mandatory cuts.}

@@ -1,0 +1,163 @@
+\documentclass[a4paper,oneside]{book} % twoside for draft
+% HCMUT regulation: Times New Roman 13pt. The standard book class has no 13pt
+% option (it silently fell back to 10pt), so the size is set with scrextend.
+\usepackage[fontsize=13pt]{scrextend}
+
+% Packages
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}  % T5 encoding for Vietnamese
+\usepackage{mathptmx} % Times for text and math
+\usepackage[top=3cm, bottom=3cm, left=3.5cm, right=2cm]{geometry}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{setspace}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{xcolor}
+\usepackage{array}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{multirow}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{pdflscape}
+\usepackage{enumitem}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,shapes.geometric}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{hyperref}
+\usepackage[nameinlink,capitalise,noabbrev]{cleveref}
+
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+
+% Page number
+\fancyhf{} % clear header/footer
+\fancyhead[C]{\normalsize \thepage} % page number top center
+\renewcommand{\headrulewidth}{0pt}
+\setlength{\headheight}{16pt}
+% Also fix the 'plain' style used on some pages (e.g., chapter pages)
+\fancypagestyle{plain}{
+    \fancyhf{}
+    \fancyhead[C]{\normalsize \thepage}
+    \renewcommand{\headrulewidth}{0pt}
+}
+
+% Bold \fbox
+\setlength{\fboxrule}{2pt}
+
+% Vietnamese language support
+\usepackage[vietnamese,english]{babel}
+\selectlanguage{english}  % Default to English, switch to Vietnamese when needed
+
+% Hyperref settings
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    filecolor=black,
+    urlcolor=blue,
+    citecolor=black,
+    pdftitle={Master's Thesis},
+    pdfauthor={},  % TODO: student name
+}
+
+% Page layout - 1.5 line spacing, normal character spacing
+\onehalfspacing
+\setlength{\parindent}{1cm}
+\setlength{\emergencystretch}{2em} % avoid overfull lines with 13pt Times
+
+% ---------------------------------------------------------------------
+% Theorem-like environments, cleveref names
+% ---------------------------------------------------------------------
+\theoremstyle{plain}
+\newtheorem{proposition}{Proposition}[chapter]
+\crefname{proposition}{Proposition}{Propositions}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[chapter]
+\newtheorem{assumption}{Assumption}[chapter]
+\crefname{assumption}{Assumption}{Assumptions}
+\crefname{algocf}{Algorithm}{Algorithms}
+\SetKwComment{Comment}{$\triangleright$\ }{}
+
+% ---------------------------------------------------------------------
+% Drafting and notation macros
+% ---------------------------------------------------------------------
+% \todo{...} marks every place that still needs input (red in the PDF).
+% Search for "\todo" before submission: the final thesis must contain none.
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+\newcommand{\tbd}{\textcolor{red}{--}}           % a table cell without data yet
+\newcommand{\algo}[1]{\textsf{#1}}               % algorithm names
+\newcommand{\RQ}[1]{\textbf{RQ#1}}
+\newcommand{\cmax}{C_{\max}}
+\newcommand{\Jset}{\mathcal{J}}
+\newcommand{\Mset}{\mathcal{M}}
+
+% Personal information (customize these)
+\newcommand{\thesistitle}{Research and Development of a Resource Scheduling System for Hybrid High-Performance and Quantum Computing}
+\newcommand{\thesistitlevn}{Nghiên cứu và phát triển hệ thống lập lịch tài nguyên cho điện toán lai hiệu năng cao và lượng tử}
+\newcommand{\studentname}{\todo{STUDENT FULL NAME}}
+\newcommand{\studentid}{\todo{Student ID}} % Add student ID here
+\newcommand{\major}{Computer Science}
+\newcommand{\majorcode}{8480101}
+\newcommand{\supervisorone}{\todo{Assoc. Prof. Dr. X}}
+\newcommand{\supervisortwo}{\todo{Dr. X}}
+\newcommand{\examinerone}{\todo{Assoc. Prof. Dr. X}}
+\newcommand{\examinertwo}{\todo{Assoc. Prof. Dr. X}}
+\newcommand{\defensedate}{\todo{defense date}}
+\newcommand{\submissiondate}{\todo{Month Year}}
+
+
+
+\begin{document}
+
+% Front pages are grouped: committee.tex uses a global \centering and
+% task_sheet.tex a global \fontsize that must not leak into the thesis body.
+\begingroup\input{ext_pages/cover}\endgroup
+\begingroup\input{ext_pages/committee}\endgroup
+\begingroup\input{ext_pages/task_sheet}\endgroup
+
+\pagenumbering{roman}
+\input{ext_pages/ack}
+\input{ext_pages/abstract}
+\input{ext_pages/commitment}
+
+\newpage
+\tableofcontents
+
+\newpage
+\listoftables
+
+\newpage
+\listoffigures
+
+\input{ext_pages/abbreviations}
+
+
+\mainmatter
+\pagenumbering{arabic}
+
+\input{chapters/introduction}
+\input{chapters/background}
+\input{chapters/related_work}
+\input{chapters/methodology}
+\input{chapters/algorithms}
+\input{chapters/framework}
+\input{chapters/experiments}
+\input{chapters/discussion}
+\input{chapters/hybrid_system}
+\input{chapters/conclusion}
+
+%%%%%%%%% REFERENCES
+{
+    \small
+    \bibliographystyle{ieeenat_fullname}
+    \bibliography{references}
+}
+
+\input{chapters/appendix}
+
+\input{ext_pages/vita}
+
+\end{document}

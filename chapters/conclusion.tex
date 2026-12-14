@@ -1,0 +1,29 @@
+\newpage
+
+\chapter{Conclusion}
+\label{chap:conclusion}
+
+\section{Summary}
+
+This thesis addresses the quantum side of a resource scheduling system for hybrid HPC and quantum computing. Its first phase, reported here, is a systematic benchmark of static scheduling algorithms for clusters of QPUs with multi-programming and circuit cutting.
+
+A structured literature review classified 32 representative works along seven dimensions and identified five gaps: the lack of a common comparison platform, inconsistent metrics, a disconnection between system-level and circuit-level evaluations, the absence of an isolated study of the static problem, and poor reproducibility. To close them for the static problem, Phase~1 formalised the scheduling problem with mandatory and proactive cutting, gate and wire cuts and a cut budget, proved that it is NP-hard and derived a lower bound on the makespan that separates idle capacity from cutting overhead. It then built an open benchmarking framework that executes every schedule on noisy simulators of IBM devices, models crosstalk, reconstructs cut circuits, measures all algorithms with one timing model and eleven metrics, and fingerprints every result. Thirty-two algorithms were implemented behind one interface: four base algorithms, eleven reference policies, and seventeen algorithms re-implemented from sixteen published works, divided into batch schedulers for QPU clusters (Tier~1) and online schedulers given the whole batch (Tier~2). A full experiment matrix of 44\,800 runs with a per-tier statistical protocol (Friedman, Nemenyi, Wilcoxon--Holm with effect sizes) was designed to answer the five research questions.
+
+Pilot results on 192 runs of the first six algorithms show that no algorithm dominates. \algo{FFD} gives the shortest makespan, \algo{QGroup} the shortest turnaround and waiting times at a much higher decision latency, and \algo{LPT}, which does not multi-program, the best fidelity. Cutting every job, as \algo{FFD\_v2} and \algo{CutAndShoot} do, raises qubit utilisation but also the makespan and the sampling overhead, which shows that utilisation alone is a misleading objective when cutting is allowed. Backfilling helps only schedules without barrier dependencies. \todo{Update this paragraph with the 2--3 most important findings of the full matrix of 32 algorithms.}
+
+\section{Limitations}
+
+The results rest on simulated devices of 5--7 qubits and circuits of at most 10 qubits, a single assumed crosstalk factor, cuts with local operations only (gate and wire cuts, no classical communication), re-implementations that necessarily deviate from the original works in documented points, and, for now, pilot runs of six algorithms with a small number of seeds. These limitations are discussed in \cref{sec:threats}.
+
+\section{Future work}
+
+The next steps are:
+\begin{enumerate}
+  \item run the full experiment matrix (44\,800 runs) on a compute server and finalise the answers to \RQ{1}--\RQ{5};
+  \item add the works in scope that are not yet benchmarked (marked $\circleddash$ in \cref{tab:lit}): the schedulers with LOCC cuts between QPUs (QuMod, Dehaini et al.), once the framework models classical communication;
+  \item retrain the reinforcement-learning algorithms with rewards normalised to the framework's timing model, to separate the effect of reward design from that of the learning method itself (\cref{sec:learned});
+  \item include crosstalk and per-qubit quality directly in the scheduling objective;
+  \item extend the study to online scheduling, with stochastic arrivals and priorities;
+  \item carry out Phase~2 (\cref{chap:hybrid}): design and integrate the quantum scheduling layer into a hybrid HPC--quantum resource manager and evaluate it on hybrid workloads;
+  \item validate the conclusions on real quantum hardware.
+\end{enumerate}

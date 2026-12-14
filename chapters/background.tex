@@ -1,0 +1,85 @@
+\newpage
+
+\chapter{Background}
+\label{chap:background}
+
+This chapter introduces the concepts needed to understand the scheduling problem studied in this thesis: how quantum circuits execute on NISQ hardware (\cref{sec:bg-circuits}), the classical scheduling problems that quantum scheduling generalises (\cref{sec:bg-sched}), multi-programming (\cref{sec:bg-mp}), circuit cutting (\cref{sec:bg-cut}), and the execution model of quantum clouds and hybrid HPC--quantum systems (\cref{sec:bg-cloud}).
+
+\section{Quantum circuits on NISQ hardware}
+\label{sec:bg-circuits}
+
+\subsection{Circuits, shots and compilation}
+In the gate model, a quantum program is a circuit $C$ on $q$ logical qubits: a sequence of one- and two-qubit gates followed by measurements~\cite{nielsen2010quantum}. Because measurement is probabilistic, the circuit is executed $s$ times (\emph{shots}) to estimate the probability distribution of its output bit strings.
+
+Before it runs, a circuit must be \emph{compiled} (transpiled) for a specific device in three steps:
+\begin{enumerate}
+  \item decomposition into the device's native gate set;
+  \item mapping (layout) of logical qubits onto physical qubits;
+  \item routing: insertion of SWAP gates so that every two-qubit gate acts on qubits that are connected in the device's coupling map.
+\end{enumerate}
+The compiled circuit is usually deeper than the original, and how much deeper depends on the device topology. This is one reason why the same circuit behaves differently on different QPUs.
+
+\subsection{Noise and quality metrics}
+NISQ devices have gate errors, readout errors and finite coherence times ($T_1$, $T_2$) that differ from qubit to qubit and change with every calibration~\cite{preskill2018nisq,tannu2019notall}. The quality of a result therefore depends on the choice of device and of the qubit region. Noise-adaptive mappers exploit exactly this non-uniformity~\cite{murali2019noiseadaptive}. The quality of an execution is commonly measured by the fidelity between the observed and the ideal output distributions, for instance the Hellinger fidelity used in this thesis (\cref{sec:fw-metrics}), or by the probability of a successful trial (PST). Schedulers that cannot run a circuit before deciding where to place it use an \emph{estimate} instead, such as the estimated probability of a successful trial (EPST), the product of $(1-\varepsilon)$ over all gates and measurements computed from calibration data~\cite{liu2024qucloudplus}.
+
+\subsection{Execution time}
+The execution time of a circuit is the time of one shot multiplied by the number of shots. One shot consists of two parts:
+\begin{itemize}
+  \item the \emph{circuit duration}, given by the critical path of the compiled circuit and the duration of each gate and measurement on the device;
+  \item the \emph{repetition delay} (\texttt{rep\_delay}) between two consecutive shots, during which the qubits relax to their ground state.
+\end{itemize}
+On IBM devices the default repetition delay is $250\,\mu$s, much longer than the duration of a small circuit (a few to a few tens of microseconds). The execution time of small circuits is therefore almost proportional to the number of shots rather than to the circuit depth. At system level, providers also report aggregate speed metrics such as circuit layer operations per second (CLOPS)~\cite{wack2021quality}. Because gate durations differ between devices, the same circuit can take very different times on different QPUs, a source of heterogeneity that a scheduler must take into account.
+
+\section{Classical scheduling theory}
+\label{sec:bg-sched}
+
+In the three-field notation $\alpha|\beta|\gamma$ of Graham et al.~\cite{graham1979survey}, assigning $n$ independent jobs to $m$ identical parallel machines to minimise the makespan is written $P\|\cmax$. When the processing time depends arbitrarily on the (job, machine) pair, the problem becomes $R\|\cmax$ on unrelated machines~\cite{lenstra1990unrelated}. Both are NP-hard. The \emph{Longest Processing Time first} (LPT) rule~\cite{graham1969bounds} sorts jobs by decreasing processing time and assigns each to the machine that becomes free first; it has an approximation ratio of $4/3 - 1/(3m)$ for $P\|\cmax$. In one-dimensional \emph{bin packing}, items must be packed into as few bins of fixed capacity as possible; \emph{First Fit Decreasing} (FFD) uses at most $\tfrac{11}{9}\mathrm{OPT}+O(1)$ bins~\cite{johnson1974worst,coffman1996binpacking}.
+
+Quantum circuit scheduling with multi-programming is closest to \emph{parallel-batch} scheduling ($p$-batch)~\cite{potts2000batching}. Each QPU is a machine that processes a batch of jobs at once, whose total size $\sum q_j$ may not exceed its capacity $Q_k$, and the batch finishes when its longest job finishes. Even on a single machine, $1|p\text{-batch},s_j|\cmax$ with non-identical job sizes is strongly NP-hard, because with equal durations it is exactly bin packing; Uzsoy~\cite{uzsoy1994single} proposed FFD-based heuristics for it, and the parallel-machine version has also been studied~\cite{chang2004parallel}. If the requirement that all jobs of a batch start together is dropped, each QPU is a strip of width $Q_k$, and the problem resembles \emph{strip packing} of rectangles in the two dimensions qubits $\times$ time, where level algorithms such as FFDH have known approximation bounds~\cite{coffman1980level}.
+
+The problem studied here differs from these classical models in three ways. First, the cluster is heterogeneous in both capacity $Q_k$ and duration, so the $4/3$ bound of LPT no longer applies, and the $11/9$ bound of FFD counts only bins and says nothing about the makespan when bins have different durations. Second, the duration of a batch is that of the composite circuit after compilation, not exactly that of its longest job. Third, circuit cutting can replace one job by several smaller ones at the price of an exponentially larger amount of work (\cref{sec:bg-cut}). In this thesis LPT and FFD are therefore heuristics with a clear theoretical origin rather than algorithms with approximation guarantees; \cref{sec:problem-lb} replaces those bounds by a lower bound on the makespan that applies to every algorithm. The problem belongs to resource-constrained scheduling~\cite{brucker2007scheduling,pinedo2016scheduling}. When several objectives conflict, such as makespan and fidelity, the answer is a Pareto set rather than a single optimum (\cref{sec:problem-objectives}), often approximated with multi-objective evolutionary algorithms such as NSGA-II~\cite{deb2002nsga2,ehrgott2005multicriteria}.
+
+\section{Multi-programming}
+\label{sec:bg-mp}
+
+Multi-programming places several circuits on disjoint regions of physical qubits of the same QPU and executes them as one composite circuit~\cite{das2019multiprogramming}. It raises qubit utilisation and throughput, but at three costs:
+\begin{enumerate}
+  \item some circuits are forced onto lower-quality qubits;
+  \item gates that run in parallel on neighbouring qubits cause crosstalk, which can increase gate errors considerably~\cite{murali2020crosstalk,niu2023multiprogramming};
+  \item every circuit in a batch waits for the longest one to finish.
+\end{enumerate}
+Deciding \emph{which circuits should run together} is therefore both a mapping problem at device level and a scheduling problem at cluster level.
+
+\section{Circuit cutting and quasi-probability decomposition}
+\label{sec:bg-cut}
+
+Circuit cutting (or circuit knitting) expresses a non-local operation as a quasi-probabilistic combination of local operations. A large circuit is split into smaller subcircuits that run independently, and their results are combined by classical post-processing. There are two kinds of cuts:
+\begin{itemize}
+  \item \emph{wire cutting}~\cite{peng2020simulating}, which cuts a qubit wire at a point in time;
+  \item \emph{gate cutting}~\cite{mitarai2021virtual}, which replaces a two-qubit gate by a combination of single-qubit operations.
+\end{itemize}
+Depending on how subcircuits interact, a cut uses only local operations (LO) or also classical communication between subcircuits (LOCC). LOCC has a lower sampling cost but requires the subcircuits to run synchronously~\cite{piveteau2024knitting}.
+
+Each cut multiplies the number of shots required for a given accuracy by the square of the 1-norm of its QPD: a factor of $9$ for a cut CNOT and $16$ for a cut wire under LO~\cite{peng2020simulating,brenner2023optimal}. The total sampling overhead therefore grows exponentially with the number of cuts. In addition, reconstructing the full output distribution costs classical time exponential in the number of qubits. Work on \emph{cut finding}, such as CutQC~\cite{tang2021cutqc}, optimal joint wire and gate cutting~\cite{brandhofer2024optimal} and randomised cutting~\cite{lowe2023fastcutting}, aims to reduce these costs. The \texttt{qiskit-addon-cutting} library~\cite{qiskitaddoncutting} implements LO gate and wire cutting in the Qiskit ecosystem~\cite{javadi2024qiskit} and is the cutting engine of the framework presented in \cref{chap:framework}.
+
+For a scheduler, circuit cutting is a double-edged sword. It allows circuits larger than every machine to run, and it can fill spare qubits. In exchange, it creates extra jobs, dependency constraints (a parent finishes only when all its subcircuits have finished), sampling overhead and a reconstruction step.
+
+\section{Quantum clouds and hybrid HPC--quantum systems}
+\label{sec:bg-cloud}
+
+\subsection{The quantum cloud execution model}
+On platforms such as IBM Quantum, each QPU has its own queue. A user submits a job, one or more circuits with a number of shots, to the queue of a chosen device. Analyses of operational data show that waiting times can exceed execution times by orders of magnitude, and that users concentrate on the highest-quality devices~\cite{ravi2021iiswc}. This has motivated research on quantum cloud computing~\cite{nguyen2024review}, serverless platforms for quantum computing~\cite{nguyen2024qfaas}, and distributed quantum computing, in which several networked QPUs execute one program~\cite{caleffi2024dqcsurvey,barral2025review}.
+
+\subsection{Resource management in HPC}
+HPC centres share their machines through batch resource managers. Users submit jobs that request resources (nodes, cores, GPUs, memory, wall time) to a queue; the scheduler decides when and where each job runs, typically with priority-ordered queues and \emph{backfilling}, which lets small jobs start early as long as they do not delay the reservation of the job at the head of the queue. Widely deployed resource managers such as Slurm~\cite{yoo2003slurm} and PBS~\cite{henderson1995pbs} follow this model; EASY backfilling, introduced on the IBM SP at Argonne~\cite{lifka1995easy}, reserves a start time only for the head job and was shown to improve utilisation and response time substantially even with inaccurate user runtime estimates~\cite{mualem2001backfilling}. The \emph{strict} and \emph{backfill} queue policies of the framework in \cref{chap:framework} are the quantum counterparts of these two classical policies.
+
+\subsection{Integrating QPUs into HPC}
+\label{subsec:bg-hpcqc}
+A hybrid HPC--quantum system exposes one or more QPUs, or quantum simulators, as a resource of the HPC centre. Typical hybrid applications alternate classical and quantum steps (for example a variational algorithm), or offload many independent circuits from a classical workflow. The integration raises problems at several layers:
+\begin{itemize}
+  \item \textbf{Programming and communication:} how a classical job submits circuits and receives results with low latency;
+  \item \textbf{Resource management:} whether the QPU is allocated together with the classical nodes of a job (co-scheduling), or is a shared service with its own queue;
+  \item \textbf{Quantum scheduling:} how the queued circuits are mapped to QPUs, multi-programmed and possibly cut, which is the subject of Phase~1;
+  \item \textbf{Runtime estimation:} the classical scheduler needs to know how long a quantum step will take in order to plan the classical resources around it.
+\end{itemize}
+Schedulers that address the HPC--quantum boundary include SCIM MILQ~\cite{seitz2024scimmilq}, which combines classical scheduling with circuit cutting for HPC systems with integrated QPUs, and Qonductor~\cite{giortamis2025qonductor}, which orchestrates hybrid quantum--classical applications on Kubernetes. Position papers from HPC centres~\cite{humble2021qchpc,schulz2022software} identify the same layers and argue that QPUs should be managed as accelerators by the existing HPC software stack rather than as a separate cloud service. \Cref{chap:hybrid} returns to these layers when outlining Phase~2.

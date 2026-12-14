@@ -1,0 +1,107 @@
+\newpage
+
+\chapter{Towards a Hybrid HPC--Quantum Resource Scheduling System (Phase 2)}
+\label{chap:hybrid}
+
+\todo{This chapter is an outline. It fixes the goals, the architecture and the work plan of Phase~2 so that they can be agreed with the supervisors; each section is to be completed as the work progresses.}
+
+Phase~1 established which quantum scheduling algorithms work under which conditions. Phase~2 uses these findings to build the quantum scheduling layer of a hybrid HPC--quantum resource manager, integrate it with the classical side, and evaluate it on hybrid workloads.
+
+\section{Goals and requirements}
+\label{sec:hyb-goals}
+
+The findings of \cref{chap:discussion} translate into the following requirements for the Phase~2 scheduler:
+\begin{description}
+  \item[R1 -- Completion-time objective.] Hybrid jobs hold classical resources while they wait for quantum results, so the scheduler should minimise the completion time of each quantum request (Finding~1), not only the makespan of the quantum batch.
+  \item[R2 -- Bounded cutting.] Cutting is used for oversized circuits and, proactively, only to fill idle capacity within a strict sampling budget (Findings~2 and~3).
+  \item[R3 -- Low decision latency.] Decisions must be fast enough for frequent scheduling rounds (Finding~5); expensive optimisation must be bounded in time or run asynchronously.
+  \item[R4 -- Online operation.] Jobs arrive continuously from HPC applications; the static algorithms of Phase~1 are applied over windows or rounds (\cref{sec:hyb-sched}).
+  \item[R5 -- Duration and quality estimates without compilation.] The scheduler needs per-machine runtime and fidelity estimates that are cheaper than compiling every circuit for every machine.
+  \item[R6 -- Pluggable policies.] Scheduling policies are exchangeable through the same interface as in the benchmarking framework, so any of the 32 algorithms benchmarked in Phase~1 can be deployed.
+\end{description}
+\todo{Validate and prioritise R1--R6 with the supervisors; add requirements from the target HPC environment (e.g.\ Slurm integration, authentication, accounting).}
+
+\section{System architecture}
+\label{sec:hyb-arch}
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\small,
+  node distance=7mm and 12mm,
+  box/.style={draw, rounded corners=2pt, fill=#1, minimum height=10mm, minimum width=30mm, align=center},
+  box/.default=gray!8,
+  layer/.style={draw, dashed, rounded corners=4pt, inner sep=3mm},
+  arr/.style={-{Stealth[length=2.2mm]}, thick}
+]
+\node[box=blue!8] (app) {HPC application\\(Slurm/PBS job)};
+\node[box=blue!8, below=of app] (sdk) {Quantum client SDK\\/ CLI};
+\node[box=orange!10, right=18mm of app] (gw) {Request gateway\\and job queue};
+\node[box=orange!10, below=of gw] (sched) {Quantum scheduler\\(policies from Phase 1)};
+\node[box=orange!10, below=of sched] (est) {Runtime and fidelity\\estimator};
+\node[box=green!10, right=18mm of gw] (q1) {QPU / simulator\\node 1};
+\node[box=green!10, below=of q1] (q2) {QPU / simulator\\node 2};
+\node[box=green!10, below=of q2] (q3) {QPU / simulator\\node $m$};
+\draw[arr] (app) -- (sdk);
+\draw[arr] (sdk.east) -- ++(6mm,0) |- (gw.west);
+\draw[arr] (gw) -- (sched);
+\draw[arr] (est) -- (sched);
+\draw[arr] (sched.east) -- (q1.west);
+\draw[arr] (sched.east) -- (q2.west);
+\draw[arr] (sched.east) -- (q3.west);
+\begin{scope}[on background layer]
+\node[layer, fit=(app)(sdk), label={[font=\small\bfseries]above:Classical HPC side}] {};
+\node[layer, fit=(gw)(sched)(est), label={[font=\small\bfseries]above:Quantum resource manager}] {};
+\node[layer, fit=(q1)(q2)(q3), label={[font=\small\bfseries]above:Quantum execution}] {};
+\end{scope}
+\end{tikzpicture}%
+}
+\caption[Planned architecture of the hybrid scheduling system]{Planned architecture of the hybrid HPC--quantum scheduling system (draft). The quantum scheduler is the component benchmarked in Phase~1.}
+\label{fig:hyb-arch}
+\end{figure}
+
+\Cref{fig:hyb-arch} shows the planned architecture, with three layers:
+\begin{itemize}
+  \item \textbf{Classical HPC side:} HPC applications submit quantum requests (circuits, shots, deadlines or priorities) through a client SDK or a command-line tool that can be called from batch scripts.
+  \item \textbf{Quantum resource manager:} a gateway receives requests and queues them; the quantum scheduler, which hosts the policies benchmarked in Phase~1 behind the same interface, decides placement, multi-programming and cutting; an estimator provides per-machine runtime and fidelity predictions.
+  \item \textbf{Quantum execution:} QPU or simulator nodes execute batches and return results, which the resource manager reconstructs (for cut circuits) and returns to the client.
+\end{itemize}
+\todo{Decide whether to build on the existing gRPC-based hybrid middleware prototypes (resource manager node and simulator node with an FCFS queue) or on an existing HPC resource manager plug-in; describe the chosen communication protocol and data formats (e.g.\ OpenQASM~3).}
+
+\section{Scheduling in the hybrid system}
+\label{sec:hyb-sched}
+
+\todo{Design the online scheduler. Candidate approach: collect requests over a window or until a size threshold, run a static policy from Phase~1 on the window (\algo{QGroup} when latency allows, \algo{FFD} otherwise), and dispatch with backfilling. Define the window policy, priorities between hybrid and pure-quantum jobs, and the interaction with the classical scheduler (co-scheduling of classical nodes and QPU time).}
+
+\section{Runtime estimation}
+\label{sec:hyb-runtime}
+
+\todo{Replace the depth-based duration proxy used by \algo{LPT}/\algo{FFD} with a predictor of the compiled circuit's duration from the original circuit and a machine profile, without compilation (requirement R5). Describe the model, its training data and its accuracy, and measure in the Phase~1 framework how much better estimates improve each algorithm.}
+
+\section{Evaluation plan}
+\label{sec:hyb-eval}
+
+\todo{Define: (i) hybrid workloads (e.g.\ variational algorithms alternating classical and quantum steps, and batches of independent circuits from classical workflows); (ii) baselines (FCFS queue of the existing middleware, the best Phase~1 policies); (iii) metrics (end-to-end job completion time, classical resource idle time while waiting for quantum results, fidelity, throughput); (iv) the testbed (simulator nodes, and real QPU access if available).}
+
+\section{Work plan}
+\label{sec:hyb-plan}
+
+\begin{table}[t]
+\centering
+\caption[Work plan of Phase 2]{Work plan of Phase~2 (draft).}
+\label{tab:hyb-plan}
+\small
+\begin{tabular}{@{}c>{\raggedright\arraybackslash}p{0.62\textwidth}l@{}}
+\toprule
+Step & Task & Period \\
+\midrule
+1 & Run the full Phase~1 matrix; finalise \cref{chap:experiments,chap:discussion} & \todo{dates} \\
+2 & Model classical communication between QPUs and add the LOCC schedulers marked $\circleddash$ in \cref{tab:lit} (QuMod, Dehaini et al.); the other 16 in-scope works are already re-implemented (\cref{chap:algorithms}) & \todo{dates} \\
+3 & Design the hybrid architecture and the online scheduler & \todo{dates} \\
+4 & Integrate the runtime estimator & \todo{dates} \\
+5 & Implement and integrate with the HPC side & \todo{dates} \\
+6 & Evaluate on hybrid workloads; write up & \todo{dates} \\
+\bottomrule
+\end{tabular}
+\end{table}

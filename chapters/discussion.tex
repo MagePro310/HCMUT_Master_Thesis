@@ -1,0 +1,99 @@
+\newpage
+
+\chapter{Discussion}
+\label{chap:discussion}
+
+This chapter interprets the results of \cref{chap:experiments}. It summarises the findings (\cref{sec:disc-findings}), turns them into algorithm-selection guidelines (\cref{sec:disc-guide}), draws implications for operators of quantum and hybrid systems (\cref{sec:disc-implications}), discusses the decision cost of the learned algorithms (\cref{sec:disc-ml}) and lessons for evaluation methodology (\cref{sec:disc-lessons}), and analyses the threats to validity (\cref{sec:threats}). The findings below come from the pilot runs of \cref{sec:exp-prelim}, which cover only the six algorithms implemented first (\algo{FFD}, \algo{FFD\_v2}, \algo{Adaptive\_FFD}, \algo{LPT}, \algo{QGroup}, \algo{CutAndShoot}); they are provisional and will be revised, and extended to all 32 algorithms of \cref{chap:algorithms}, with the full matrix.
+
+\section{Summary of findings}
+\label{sec:disc-findings}
+
+\begin{description}
+  \item[Finding 1 (RQ1).] \emph{Makespan and completion time favour different algorithms.} \algo{FFD} gives the shortest makespan, but \algo{QGroup} gives by far the shortest turnaround and waiting times, because it groups jobs with similar per-shot durations and does not let short jobs wait behind long ones. Reporting makespan alone, as many earlier works do, would miss the main advantage of \algo{QGroup}.
+  \item[Finding 2 (RQ1, RQ2).] \emph{Proactive cutting does not pay off in time.} The algorithms that cut every job (\algo{FFD\_v2}, \algo{CutAndShoot}) have the longest makespans and $2.7$--$3.5\times$ the sampling overhead of \algo{FFD}, because every subexperiment pays the repetition delay for each of its shots. Cutting only to fill spare capacity under a cost threshold (\algo{Adaptive\_FFD}) keeps the overhead close to the minimum.
+  \item[Finding 3 (RQ2).] \emph{Qubit utilisation is a misleading objective once cutting is allowed}: the algorithms with the highest utilisation are those with the longest makespans, because utilisation counts subexperiment work as useful work.
+  \item[Finding 4 (RQ2).] \emph{Multi-programming costs little fidelity on these workloads.} Fidelity differences between algorithms are a few percent and smaller than the differences between workloads. The no-multi-programming baseline \algo{LPT} has the best average fidelity rank, and the schedule with the highest crosstalk exposure loses the most fidelity when $\kappa$ grows.
+  \item[Finding 5 (RQ3).] \emph{Optimisation costs two to three orders of magnitude more decision time.} \algo{QGroup} needs up to about one second per decision, the heuristics a few milliseconds.
+  \item[Finding 6 (RQ5).] \emph{Backfilling matters only for schedules without barriers.} Only \algo{CutAndShoot} benefits from backfilling ($-18\%$ makespan); the barrier dependencies of the bin-packing algorithms and the explicit workloads of \algo{QGroup} make the queue policy irrelevant for them.
+\end{description}
+\todo{Revise every finding with the full results (32 algorithms, 30 seeds, S1--S4, four families) and add the effect sizes and win/tie/loss counts; add findings for RQ4 (workload sensitivity, once QFT-E and Grover have been run), for the gate/wire comparison of RQ5, for the relative makespan $C_{\max}/\mathrm{LB}$ of each group, and for the Tier~1 and Tier~2 algorithms against their reference policies.}
+
+\section{No algorithm dominates}
+\label{sec:disc-pareto}
+
+For a multi-objective problem, an important result is the structure of the Pareto front (\cref{fig:prelim-tradeoff}). On the preliminary data, the front is formed by \algo{FFD} and \algo{QGroup} on GHZ, and by \algo{QGroup} and \algo{LPT} on DJ, while the cutting-based algorithms are dominated on both. The choice of algorithm therefore depends on the objective, and the comparison shows that reporting only the makespan can lead to wrong conclusions when multi-programming and cutting are involved. \todo{With the full results: which algorithms are on the front in each scenario; which are dominated in every scenario; under which conditions the ranking reverses.}
+
+\section{Algorithm-selection guidelines}
+\label{sec:disc-guide}
+
+\Cref{tab:guide} turns the findings into recommendations for operators. They are provisional and will be revised with the full results.
+
+\begin{table}[t]
+\centering
+\caption[Algorithm-selection guidelines]{Algorithm-selection guidelines (provisional, based on the preliminary results).}
+\label{tab:guide}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.42\textwidth}>{\raggedright\arraybackslash}p{0.52\textwidth}@{}}
+\toprule
+Situation & Recommendation \\
+\midrule
+Minimise makespan of a batch & \algo{FFD}; \algo{QGroup} is close \\
+Minimise user-perceived waiting / turnaround & \algo{QGroup} \\
+Maximise fidelity, accept longer waits & \algo{LPT} (no multi-programming) \\
+Decision must be fast (large $n$, frequent rounds) & \algo{FFD} or \algo{LPT}; \todo{confirm the limit of \algo{QGroup} with \RQ{3}} \\
+Spare capacity and cheap-to-cut circuits & \algo{Adaptive\_FFD} with a low $\gamma_{\max}$ \\
+Many circuits larger than every machine & \todo{depends on the S4 and dense-family results} \\
+Schedules without dependencies (shot distribution) & Enable backfilling \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Implications for quantum cloud and hybrid HPC--quantum operators}
+\label{sec:disc-implications}
+
+Three implications follow for the design of the quantum scheduling layer of a hybrid system (\cref{chap:hybrid}):
+\begin{enumerate}
+  \item \textbf{Proactive cutting should not be enabled by default.} Its sampling overhead is paid in machine time and, on a real service, by the user; it should be used only when it fills capacity that would otherwise idle and stays within a strict budget.
+  \item \textbf{The objective must match the client.} An HPC job that waits for a quantum result holds its classical nodes while waiting, so the relevant objective for hybrid jobs is the completion time of each quantum request, not the makespan of the quantum batch. This favours \algo{QGroup}-like grouping over pure packing.
+  \item \textbf{Schedulers need better duration estimates.} \algo{LPT} and the bin ordering of the FFD family use a depth-based proxy that ignores the repetition delay, which dominates the duration of small circuits. Using duration estimates closer to the compiled circuit, as \algo{QGroup} does, but without its compilation cost, is a direct improvement for Phase~2.
+\end{enumerate}
+\todo{Refine with the full results.}
+
+\section{Decision cost of the learned algorithms}
+\label{sec:disc-ml}
+
+The four learned algorithms (\cref{sec:learned}) spend most of their wall-clock time before they make any decision: importing PyTorch and its extensions and loading the checkpoint. Before this preparation time was separated from the scheduling latency, the learned algorithms needed $1.5$--$4.6$\,s per run on the smoke suite (S1, GHZ), mostly for the first import and checkpoint load, whereas the heuristics needed a few milliseconds. In a production scheduler the model would be loaded once by a long-running service and the cost amortised over many decisions, whereas in this benchmark every run is a fresh process. The framework therefore reports the preparation time separately from the scheduling latency (\cref{sec:fw-metrics}), so that \RQ{3} compares decision costs on equal terms while readers can still see the one-off cost. The training cost of each policy, done once outside the benchmark, is reported in \cref{sec:learned} and is not part of either quantity. \todo{Report the preparation time and the scheduling latency of the four learned algorithms from the full matrix.}
+
+\section{Lessons on evaluation methodology}
+\label{sec:disc-lessons}
+
+Building the framework showed that three factors can bias conclusions if they are not controlled. First, an algorithm's internal duration estimate can be far from the actual duration after compilation, so algorithms must be measured with a common timing model rather than with their own estimates. Second, the fidelity of a cut circuit must be computed on the parent after reconstruction, projected onto the bits the original circuit measures; per-subcircuit fidelities are meaningless. Third, metrics must exclude children and shot shards to avoid double counting. \todo{Add quantitative evidence, e.g.\ the rank correlation between estimated and actual durations.}
+
+\section{Threats to validity}
+\label{sec:threats}
+
+\subsection{Internal validity}
+\begin{itemize}
+  \item \algo{QGroup} optimises for a workload switching cost $d=1.8$\,s measured on IBM hardware, while the framework charges no such cost; \algo{QGroup} may therefore prefer fewer workloads than would be optimal in this environment. In addition, $\eta=1$ is used instead of the paper's $0.75$.
+  \item \algo{LPT} and the bin ordering of the FFD family use a duration estimate proportional to $\mathrm{depth}\times\text{shots}\times \rho_j$. It is only a relative quantity, different from the actual duration after compilation; in particular, it ignores the repetition delay, which dominates execution time, and so overstates the role of circuit depth.
+  \item The legacy batch runner shares one worker process between algorithms, so a run that times out is not killed and can delay the timeout clocks of later runs. The experiment runner used for all results in this thesis avoids this by running every run in its own process with a hard timeout.
+  \item With the same configuration and seed, some runs are not fully deterministic across processes. Qiskit's \texttt{VF2PostLayout} pass breaks ties between layouts with the same error score by the iteration order within the process; when this swaps two physical qubits whose couplings differ in duration and noise, the duration and fidelity of the batch change, and algorithms that estimate with the same transpiler (such as \algo{QuFlex}) may produce a different schedule. This has been observed for \algo{FFD\_v2}, \algo{QGroup}, \algo{QuFlex} and \algo{CutAndShoot} on some workloads, and fixing \texttt{PYTHONHASHSEED} does not remove it. The pass is kept because it is the noise-aware refinement of the default transpiler; since every run of the matrix is a separate process, the difference is absorbed into the variance across the $30$ seeds (\cref{sec:fw-fairness}). \todo{Quantify the difference by repeating a few affected workloads.}
+  \item The pilot results were produced from a working tree with uncommitted changes (commit \texttt{80438dd}, marked \texttt{-dirty} in the result rows), and the framework has changed since then. The full results will be produced from a clean, tagged commit recorded in every result row.
+  \item The re-implementations follow the original papers and, where published, the authors' code, but they necessarily differ from the originals in the points listed for each algorithm in \cref{chap:algorithms} (common timing model, gate cuts instead of wire cuts, solver and time limits, adapted parameters for 5--7-qubit machines). The comparison is therefore between the published \emph{methods} under one common environment, not a reproduction of the original numbers (\cref{tab:baselines}).
+  \item The reinforcement-learning policies (\algo{SCIM\_MILQ\_RL}, \algo{DRLQ}, \algo{QFOR}) were trained with a limited budget and, for \algo{SCIM\_MILQ\_RL}, with an improvement-based reward instead of the paper's (\cref{sec:learned}); their results reflect these training choices as much as the methods themselves.
+\end{itemize}
+
+\subsection{External validity}
+\begin{itemize}
+  \item Time is virtual time derived from gate durations, and noise comes from the fake backends' models. Real hardware adds start-up and periodic calibration times. Crosstalk is modelled only as a conditional error between simultaneous two-qubit gates, with one assumed factor $\kappa$ for every neighbouring pair; on real devices strong crosstalk is concentrated on a few pairs, and always-on ZZ interactions on idle qubits~\cite{pytketqiskit} are not modelled.
+  \item Because of the cost of noisy simulation and of the $O(4^{q})$ reconstruction, the workloads are limited to small circuits (at most 10 qubits) and QPUs of 5--7 qubits. The observed trends may change at larger scale.
+  \item The study considers only the static problem of \cref{as:static}; its conclusions do not automatically carry over to continuous job arrivals.
+\end{itemize}
+
+\subsection{Construct validity}
+\begin{itemize}
+  \item Hellinger fidelity against ideal simulation is only one proxy of result quality. For algorithms whose output is an expectation value, another metric may be more appropriate.
+  \item The framework runs every subexperiment of a child with the full $s_j$ shots, $\rho_j s_j$ shots in total, rather than the $\gamma_j s_j$ shots needed to keep the precision of the uncut circuit (\cref{prop:variance}). The variance bound of the reconstructed estimate is therefore at most $\gamma_j/\rho_j$ times larger ($1.5$ per cut CNOT, $2$ per cut wire, and at most about $3.4$ for gate cuts and $4$ for wire cuts within the cut budget), and the duration of batches containing children is shorter by exactly that factor than at equal precision. The makespan of cutting algorithms is thus underestimated moderately and computably, and $\Gamma$ is reported separately so that readers can convert it.
+  \item The framework supports only cuts without classical communication (LO): gate cuts, and wire cuts for the algorithms that only need every subcircuit to fit a machine (\cref{par:wirecut}); cuts with classical communication (LOCC) are not modelled, which excludes QuMod and Dehaini et al.\ (\cref{sec:rw-gaps}). Algorithms that cut into prescribed sizes always use gate cuts, and the framework keeps the child sizes requested by the algorithm. The cut budget $\rho_{\max}$ is a parameter: raising it would allow more dense circuits to be cut, at the price of exponentially longer makespans and higher variance of the reconstructed distribution.
+  \item The pilot results use few seeds (3--5), two scenarios and six algorithms; statistical significance at this sample size is indicative only.
+\end{itemize}

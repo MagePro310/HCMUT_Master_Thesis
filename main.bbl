@@ -1,0 +1,599 @@
+\begin{thebibliography}{85}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Appel(2026)]{appel2026transpilation}
+Ana~Paula Appel.
+\newblock Transpilation-aware multi-vendor {QPU} scheduling with predicted
+  post-transpilation fidelity, 2026.
+
+\bibitem[Barral et~al.(2025)]{barral2025review}
+David Barral et~al.
+\newblock Review of distributed quantum computing: From single {QPU} to high
+  performance quantum computing.
+\newblock \emph{Computer Science Review}, 57, 2025.
+
+\bibitem[Bhoumik et~al.(2023)Bhoumik, Majumdar, Saha, and
+  Sur-Kolay]{bhoumik2023notads}
+Debasmita Bhoumik, Ritajit Majumdar, Amit Saha, and Susmita Sur-Kolay.
+\newblock Distributed scheduling of quantum circuits with noise and time
+  optimization, 2023.
+
+\bibitem[Bisicchia et~al.(2024)Bisicchia, Clemente, Garcia-Alonso, Murillo,
+  D'Elia, and Brogi]{bisicchia2024cutshoot}
+Giuseppe Bisicchia, Giuseppe Clemente, Jose Garcia-Alonso, Juan~Manuel Murillo,
+  Massimo D'Elia, and Antonio Brogi.
+\newblock {Cut\&Shoot}: Cutting \& distributing quantum circuits across
+  multiple {NISQ} computers.
+\newblock In \emph{Proceedings of the IEEE International Conference on Quantum
+  Computing and Engineering (QCE)}, pages 187--192, 2024.
+
+\bibitem[Bisicchia et~al.(2026)Bisicchia, Bocci, Garcia-Alonso, Murillo, and
+  Brogi]{bisicchia2026cutshoot}
+Giuseppe Bisicchia, Alessandro Bocci, Jose Garcia-Alonso, Juan~M. Murillo, and
+  Antonio Brogi.
+\newblock {Cut\&Shoot}: Distributed execution of quantum circuit fragments.
+\newblock \emph{IEEE Transactions on Quantum Engineering}, 7:\penalty0 3102214,
+  2026.
+
+\bibitem[Brandhofer et~al.(2024)Brandhofer, Polian, and
+  Krsulich]{brandhofer2024optimal}
+Sebastian Brandhofer, Ilia Polian, and Kevin Krsulich.
+\newblock Optimal partitioning of quantum circuits using gate cuts and wire
+  cuts.
+\newblock \emph{IEEE Transactions on Quantum Engineering}, 5:\penalty0 1--10,
+  2024.
+
+\bibitem[Brenner et~al.(2023)Brenner, Piveteau, and Sutter]{brenner2023optimal}
+Lukas Brenner, Christophe Piveteau, and David Sutter.
+\newblock Optimal wire cutting with classical communication, 2023.
+
+\bibitem[Brucker(2007)]{brucker2007scheduling}
+Peter Brucker.
+\newblock \emph{Scheduling Algorithms}.
+\newblock Springer, 5 edition, 2007.
+
+\bibitem[Caleffi et~al.(2024)Caleffi, Amoretti, Ferrari, Illiano, Manzalini,
+  and Cacciapuoti]{caleffi2024dqcsurvey}
+Marcello Caleffi, Michele Amoretti, Davide Ferrari, Jessica Illiano, Antonio
+  Manzalini, and Angela~Sara Cacciapuoti.
+\newblock Distributed quantum computing: A survey.
+\newblock \emph{Computer Networks}, 254, 2024.
+
+\bibitem[Chang et~al.(2004)Chang, Damodaran, and Melouk]{chang2004parallel}
+Pei-Yun Chang, Purushothaman Damodaran, and Sharif Melouk.
+\newblock Minimizing makespan on parallel batch processing machines.
+\newblock \emph{International Journal of Production Research}, 42\penalty0
+  (19):\penalty0 4211--4220, 2004.
+
+\bibitem[Coffman et~al.(1980)Coffman, Garey, Johnson, and
+  Tarjan]{coffman1980level}
+Edward~G. Coffman, Michael~R. Garey, David~S. Johnson, and Robert~E. Tarjan.
+\newblock Performance bounds for level-oriented two-dimensional packing
+  algorithms.
+\newblock \emph{SIAM Journal on Computing}, 9\penalty0 (4):\penalty0 808--826,
+  1980.
+
+\bibitem[Coffman et~al.(1996)Coffman, Garey, and
+  Johnson]{coffman1996binpacking}
+Edward~G. Coffman, Michael~R. Garey, and David~S. Johnson.
+\newblock Approximation algorithms for bin packing: A survey.
+\newblock In \emph{Approximation Algorithms for NP-Hard Problems}, pages
+  46--93. PWS Publishing, 1996.
+
+\bibitem[Das et~al.(2019)Das, Tannu, Nair, and
+  Qureshi]{das2019multiprogramming}
+Poulami Das, Swamit~S. Tannu, Prashant~J. Nair, and Moinuddin Qureshi.
+\newblock A case for multi-programming quantum computers.
+\newblock In \emph{Proceedings of the 52nd Annual IEEE/ACM International
+  Symposium on Microarchitecture (MICRO)}, pages 291--303, 2019.
+
+\bibitem[Deb et~al.(2002)Deb, Pratap, Agarwal, and Meyarivan]{deb2002nsga2}
+Kalyanmoy Deb, Amrit Pratap, Sameer Agarwal, and T. Meyarivan.
+\newblock A fast and elitist multiobjective genetic algorithm: {NSGA-II}.
+\newblock \emph{IEEE Transactions on Evolutionary Computation}, 6\penalty0
+  (2):\penalty0 182--197, 2002.
+
+\bibitem[Dehaini et~al.(2025)Dehaini, Chahoud, and
+  Chehimi]{dehaini2025deadline}
+Nour Dehaini, Christia Chahoud, and Mahdi Chehimi.
+\newblock Deadline-aware scheduling of distributed quantum circuits in
+  near-term quantum cloud, 2025.
+
+\bibitem[Dem{\v{s}}ar(2006)]{demsar2006statistical}
+Janez Dem{\v{s}}ar.
+\newblock Statistical comparisons of classifiers over multiple data sets.
+\newblock \emph{Journal of Machine Learning Research}, 7:\penalty0 1--30, 2006.
+
+\bibitem[Du et~al.(2024)Du, Zhang, Wei, Chen, Han, Liang, and Mao]{du2024ec2s}
+Zefan Du, Wenrui Zhang, Wenqi Wei, Juntao Chen, Tao Han, Zhiding Liang, and
+  Ying Mao.
+\newblock Efficient circuit cutting and scheduling in a multi-node quantum
+  system with dynamic {EPR} pairs, 2024.
+
+\bibitem[Ehrgott(2005)]{ehrgott2005multicriteria}
+Matthias Ehrgott.
+\newblock \emph{Multicriteria Optimization}.
+\newblock Springer, 2 edition, 2005.
+
+\bibitem[Ferrari and Amoretti(2023)]{ferrari2024designframework}
+Davide Ferrari and Michele Amoretti.
+\newblock A design framework for the simulation of distributed quantum
+  computing, 2023.
+
+\bibitem[Ferrari et~al.(2024)Ferrari, Bandini, and
+  Amoretti]{ferrari2024execution}
+Davide Ferrari, Michele Bandini, and Michele Amoretti.
+\newblock Execution management of distributed quantum computing jobs.
+\newblock In \emph{Proceedings of the IEEE International Conference on Quantum
+  Computing and Engineering (QCE)}, 2024.
+
+\bibitem[Friedman(1937)]{friedman1937ranks}
+Milton Friedman.
+\newblock The use of ranks to avoid the assumption of normality implicit in the
+  analysis of variance.
+\newblock \emph{Journal of the American Statistical Association}, 32\penalty0
+  (200):\penalty0 675--701, 1937.
+
+\bibitem[Fulginiti et~al.(2026)Fulginiti, Tudisco, Zammuto, Hopf, Volpe, Seidl,
+  Turvani, Wille, Mendl, and Schulz]{fulginiti2026fidelity}
+Innocenzo Fulginiti, Antonio Tudisco, Salvatore Zammuto, Patrick Hopf, Deborah
+  Volpe, Helmut Seidl, Giovanna Turvani, Robert Wille, Christian~B. Mendl, and
+  Martin Schulz.
+\newblock Fidelity-aware scheduling of quantum circuits on multi-{QPU} systems,
+  2026.
+\newblock Accepted at SFWM, co-located with SC26.
+
+\bibitem[Giortamis et~al.(2025{\natexlab{a}})Giortamis, Rom{\~a}o, Tornow, and
+  Bhatotia]{giortamis2025qos}
+Emmanouil Giortamis, Francisco Rom{\~a}o, Nathaniel Tornow, and Pramod
+  Bhatotia.
+\newblock {QOS}: A quantum operating system.
+\newblock In \emph{Proceedings of the 19th USENIX Symposium on Operating
+  Systems Design and Implementation (OSDI)}, pages 429--447,
+  2025{\natexlab{a}}.
+
+\bibitem[Giortamis et~al.(2025{\natexlab{b}})Giortamis, Rom{\~a}o, Tornow,
+  Lugovoy, and Bhatotia]{giortamis2025qonductor}
+Emmanouil Giortamis, Francisco Rom{\~a}o, Nathaniel Tornow, Dmitry Lugovoy, and
+  Pramod Bhatotia.
+\newblock {Qonductor}: A cloud orchestrator for quantum computing.
+\newblock In \emph{Proceedings of the International Conference for High
+  Performance Computing, Networking, Storage and Analysis (SC)}, pages
+  728--745, 2025{\natexlab{b}}.
+
+\bibitem[Graham(1969)]{graham1969bounds}
+Ronald~L. Graham.
+\newblock Bounds on multiprocessing timing anomalies.
+\newblock \emph{SIAM Journal on Applied Mathematics}, 17\penalty0 (2):\penalty0
+  416--429, 1969.
+
+\bibitem[Graham et~al.(1979)Graham, Lawler, Lenstra, and
+  Rinnooy~Kan]{graham1979survey}
+Ronald~L. Graham, Eugene~L. Lawler, Jan~Karel Lenstra, and Alexander H.~G.
+  Rinnooy~Kan.
+\newblock Optimization and approximation in deterministic sequencing and
+  scheduling: a survey.
+\newblock \emph{Annals of Discrete Mathematics}, 5:\penalty0 287--326, 1979.
+
+\bibitem[Harper et~al.(2024)Harper, Tonekaboni, Goldozian, Sevior, and
+  Usman]{harper2024crosstalk}
+Benjamin Harper, Behnam Tonekaboni, Bahar Goldozian, Martin Sevior, and
+  Muhammad Usman.
+\newblock Crosstalk attacks and defence in a shared quantum computing
+  environment, 2024.
+
+\bibitem[Henderson(1995)]{henderson1995pbs}
+Robert~L. Henderson.
+\newblock Job scheduling under the {Portable Batch System}.
+\newblock In \emph{Job Scheduling Strategies for Parallel Processing (JSSPP)},
+  pages 279--294. Springer, 1995.
+
+\bibitem[Howe et~al.(2026)Howe, Mundada, O'Shaughnessy, Abdullahi, and
+  Anwar]{howe2026resource}
+Connor Howe, Raghav Mundada, Jake O'Shaughnessy, Ibrahim Abdullahi, and Ali
+  Anwar.
+\newblock Resource-aware scheduling for distributed quantum computing, 2026.
+
+\bibitem[Humble et~al.(2021)Humble, McCaskey, Lyakh, Gowrishankar, Frisch, and
+  Monz]{humble2021qchpc}
+Travis~S. Humble, Alexander McCaskey, Dmitry~I. Lyakh, Meenambika Gowrishankar,
+  Albert Frisch, and Thomas Monz.
+\newblock Quantum computers for high-performance computing.
+\newblock \emph{IEEE Micro}, 41\penalty0 (5):\penalty0 15--23, 2021.
+
+\bibitem[Javadi-Abhari et~al.(2024)Javadi-Abhari, Treinish, Krsulich, Wood,
+  Lishman, Gacon, Martiel, Nation, Bishop, Cross, Johnson, and
+  Gambetta]{javadi2024qiskit}
+Ali Javadi-Abhari, Matthew Treinish, Kevin Krsulich, Christopher~J. Wood, Jake
+  Lishman, Julien Gacon, Simon Martiel, Paul~D. Nation, Lev~S. Bishop,
+  Andrew~W. Cross, Blake~R. Johnson, and Jay~M. Gambetta.
+\newblock Quantum computing with {Qiskit}, 2024.
+
+\bibitem[Johnson et~al.(1974)Johnson, Demers, Ullman, Garey, and
+  Graham]{johnson1974worst}
+David~S. Johnson, Alan Demers, Jeffrey~D. Ullman, Michael~R. Garey, and
+  Ronald~L. Graham.
+\newblock Worst-case performance bounds for simple one-dimensional packing
+  algorithms.
+\newblock \emph{SIAM Journal on Computing}, 3\penalty0 (4):\penalty0 299--325,
+  1974.
+
+\bibitem[Kaewpuang et~al.(2023)Kaewpuang, Xu, Niyato, Yu, Xiong, and
+  Kang]{kaewpuang2023stochastic}
+Rakpong Kaewpuang, Minrui Xu, Dusit Niyato, Han Yu, Zehui Xiong, and Jiawen
+  Kang.
+\newblock Stochastic qubit resource allocation for quantum cloud computing.
+\newblock In \emph{Proceedings of the IEEE/IFIP Network Operations and
+  Management Symposium (NOMS)}, 2023.
+
+\bibitem[Kan et~al.(2024)Kan, Du, Palma, Stein, Liu, Wei, Chen, Li, and
+  Mao]{kan2024fitcut}
+Shuwen Kan, Zefan Du, Miguel Palma, Samuel~A. Stein, Chenxu Liu, Wenqi Wei,
+  Juntao Chen, Ang Li, and Ying Mao.
+\newblock Scalable circuit cutting and scheduling in a resource-constrained and
+  distributed quantum system.
+\newblock In \emph{Proceedings of the IEEE International Conference on Quantum
+  Computing and Engineering (QCE)}, 2024.
+
+\bibitem[Kitchenham and Charters(2007)]{kitchenham2007guidelines}
+Barbara Kitchenham and Stuart Charters.
+\newblock Guidelines for performing systematic literature reviews in software
+  engineering.
+\newblock Technical Report EBSE-2007-01, Keele University and Durham
+  University, 2007.
+
+\bibitem[Kulkarni et~al.(2025)Kulkarni, Orenstein, Li, Xu, Blankenberg, and
+  Chaudhary]{kulkarni2025quflex}
+Vinooth Kulkarni, Aaron Orenstein, Xinpeng Li, Shuai Xu, Daniel Blankenberg,
+  and Vipin Chaudhary.
+\newblock {QuFlex}: Parallel quantum job scheduling using adaptive circuit
+  cutting.
+\newblock In \emph{Proceedings of Supercomputing India (SCI)}, 2025.
+
+\bibitem[Kulkarni et~al.(2026)Kulkarni, Orenstein, Li, Xu, Blankenberg, and
+  Chaudhary]{kulkarni2026qumod}
+Vinooth Kulkarni, Aaron Orenstein, Xinpeng Li, Shuai Xu, Daniel Blankenberg,
+  and Vipin Chaudhary.
+\newblock {QuMod}: Parallel quantum job scheduling on modular {QPUs} using
+  circuit cutting, 2026.
+
+\bibitem[Lenstra et~al.(1990)Lenstra, Shmoys, and Tardos]{lenstra1990unrelated}
+Jan~Karel Lenstra, David~B. Shmoys, and {\'E}va Tardos.
+\newblock Approximation algorithms for scheduling unrelated parallel machines.
+\newblock \emph{Mathematical Programming}, 46:\penalty0 259--271, 1990.
+
+\bibitem[Li et~al.(2025)Li, Song, Liu, Pan, Yang, Humble, and
+  Jiang]{li2025qusplit}
+Jinyang Li, Yuhong Song, Yipei Liu, Jianli Pan, Lei Yang, Travis Humble, and
+  Weiwen Jiang.
+\newblock {QuSplit}: achieving both high fidelity and throughput via job
+  splitting on noisy quantum computers.
+\newblock \emph{Quantum Machine Intelligence}, 7\penalty0 (2):\penalty0 99,
+  2025.
+
+\bibitem[Li and Zhao(2024)]{li2024moirai}
+T. Li and Z. Zhao.
+\newblock {Moirai}: Optimizing quantum serverless function orchestration via
+  device allocation and circuit deployment.
+\newblock In \emph{Proceedings of the IEEE International Conference on Web
+  Services (ICWS)}, pages 707--717, 2024.
+
+\bibitem[Lifka(1995)]{lifka1995easy}
+David~A. Lifka.
+\newblock The {ANL/IBM SP} scheduling system.
+\newblock In \emph{Job Scheduling Strategies for Parallel Processing (JSSPP)},
+  pages 295--303. Springer, 1995.
+
+\bibitem[Liu and Dou(2021)]{liu2021qucloud}
+Lei Liu and Xinglei Dou.
+\newblock {QuCloud}: A new qubit mapping mechanism for multi-programming
+  quantum computing in cloud environment.
+\newblock In \emph{Proceedings of the IEEE International Symposium on
+  High-Performance Computer Architecture (HPCA)}, pages 167--178, 2021.
+
+\bibitem[Liu and Dou(2024)]{liu2024qucloudplus}
+Lei Liu and Xinglei Dou.
+\newblock {QuCloud+}: A holistic qubit mapping scheme for
+  single/multi-programming on {2D/3D} {NISQ} quantum computers.
+\newblock \emph{ACM Transactions on Architecture and Code Optimization},
+  21\penalty0 (1):\penalty0 1--27, 2024.
+
+\bibitem[Lowe et~al.(2023)Lowe, Medvidovi{\'c}, Hayes, O'Riordan, Bromley,
+  Arrazola, and Killoran]{lowe2023fastcutting}
+Angus Lowe, Matija Medvidovi{\'c}, Anthony Hayes, Lee~J. O'Riordan, Thomas~R.
+  Bromley, Juan~Miguel Arrazola, and Nathan Killoran.
+\newblock Fast quantum circuit cutting with randomized measurements.
+\newblock \emph{Quantum}, 7:\penalty0 934, 2023.
+
+\bibitem[Luo et~al.(2025{\natexlab{a}})Luo, Baheri, Humble, Zhao, Zhan,
+  Maharjan, and Guan]{luo2025digitaltwin}
+Waylon Luo, Betis Baheri, Travis Humble, Jiapeng Zhao, Tong Zhan, Rajan
+  Maharjan, and Qiang Guan.
+\newblock A digital twin of scalable quantum clouds.
+\newblock In \emph{Proceedings of the 39th ACM SIGSIM Conference on Principles
+  of Advanced Discrete Simulation (SIGSIM-PADS)}, pages 165--175,
+  2025{\natexlab{a}}.
+
+\bibitem[Luo et~al.(2025{\natexlab{b}})Luo, Zhao, Zhan, and
+  Guan]{luo2025adaptive}
+Waylon Luo, Jiapeng Zhao, Tong Zhan, and Qiang Guan.
+\newblock Adaptive job scheduling in quantum clouds using reinforcement
+  learning.
+\newblock In \emph{Proceedings of the 54th International Conference on Parallel
+  Processing (ICPP)}, pages 658--667, 2025{\natexlab{b}}.
+
+\bibitem[Mitarai and Fujii(2021)]{mitarai2021virtual}
+Kosuke Mitarai and Keisuke Fujii.
+\newblock Constructing a virtual two-qubit gate by sampling single-qubit
+  operations.
+\newblock \emph{New Journal of Physics}, 23\penalty0 (2):\penalty0 023021,
+  2021.
+
+\bibitem[Mu'alem and Feitelson(2001)]{mualem2001backfilling}
+Ahuva~W. Mu'alem and Dror~G. Feitelson.
+\newblock Utilization, predictability, workloads, and user runtime estimates in
+  scheduling the {IBM SP2} with backfilling.
+\newblock \emph{IEEE Transactions on Parallel and Distributed Systems},
+  12\penalty0 (6):\penalty0 529--543, 2001.
+
+\bibitem[Murali et~al.(2019)Murali, Baker, Javadi-Abhari, Chong, and
+  Martonosi]{murali2019noiseadaptive}
+Prakash Murali, Jonathan~M. Baker, Ali Javadi-Abhari, Frederic~T. Chong, and
+  Margaret Martonosi.
+\newblock Noise-adaptive compiler mappings for noisy intermediate-scale quantum
+  computers.
+\newblock In \emph{Proceedings of the 24th International Conference on
+  Architectural Support for Programming Languages and Operating Systems
+  (ASPLOS)}, pages 1015--1029, 2019.
+
+\bibitem[Murali et~al.(2020)Murali, McKay, Martonosi, and
+  Javadi-Abhari]{murali2020crosstalk}
+Prakash Murali, David~C. McKay, Margaret Martonosi, and Ali Javadi-Abhari.
+\newblock Software mitigation of crosstalk on noisy intermediate-scale quantum
+  computers.
+\newblock In \emph{Proceedings of the 25th International Conference on
+  Architectural Support for Programming Languages and Operating Systems
+  (ASPLOS)}, pages 1001--1016, 2020.
+
+\bibitem[Nguyen et~al.(2024{\natexlab{a}})Nguyen, Krishnan, Krishnaswamy,
+  Usman, and Buyya]{nguyen2024review}
+Hoa~T. Nguyen, Prabhakar Krishnan, Dilip Krishnaswamy, Muhammad Usman, and
+  Rajkumar Buyya.
+\newblock Quantum cloud computing: A review, open problems, and future
+  directions, 2024{\natexlab{a}}.
+
+\bibitem[Nguyen et~al.(2024{\natexlab{b}})Nguyen, Usman, and
+  Buyya]{nguyen2024drlq}
+Hoa~T. Nguyen, Muhammad Usman, and Rajkumar Buyya.
+\newblock {DRLQ}: A deep reinforcement learning-based task placement for
+  quantum cloud computing.
+\newblock In \emph{Proceedings of the IEEE 17th International Conference on
+  Cloud Computing (CLOUD)}, pages 475--481, 2024{\natexlab{b}}.
+
+\bibitem[Nguyen et~al.(2024{\natexlab{c}})Nguyen, Usman, and
+  Buyya]{nguyen2024iquantum}
+Hoa~T. Nguyen, Muhammad Usman, and Rajkumar Buyya.
+\newblock {iQuantum}: A toolkit for modeling and simulation of quantum
+  computing environments.
+\newblock \emph{Software: Practice and Experience}, 54\penalty0 (6):\penalty0
+  1141--1171, 2024{\natexlab{c}}.
+
+\bibitem[Nguyen et~al.(2024{\natexlab{d}})Nguyen, Usman, and
+  Buyya]{nguyen2024qfaas}
+Hoa~T. Nguyen, Muhammad Usman, and Rajkumar Buyya.
+\newblock {QFaaS}: A serverless function-as-a-service framework for quantum
+  computing.
+\newblock \emph{Future Generation Computer Systems}, 154:\penalty0 281--300,
+  2024{\natexlab{d}}.
+
+\bibitem[Nguyen et~al.(2025)Nguyen, Usman, and Buyya]{nguyen2025qsimpy}
+Hoa~T. Nguyen, Muhammad Usman, and Rajkumar Buyya.
+\newblock {QSimPy}: A learning-centric simulation framework for quantum cloud
+  resource management.
+\newblock In \emph{Quantum Computing}, pages 165--183. Elsevier, 2025.
+
+\bibitem[Nguyen et~al.(2026)Nguyen, Usman, and Buyya]{nguyen2026qfor}
+Hoa~T. Nguyen, Muhammad Usman, and Rajkumar Buyya.
+\newblock {QFOR}: A fidelity-aware orchestrator for quantum computing
+  environments using deep reinforcement learning.
+\newblock \emph{ACM Transactions on Quantum Computing}, 2026.
+
+\bibitem[Ni et~al.(2026)Ni, Ferrari, Ho, and Amoretti]{ni2026advanced}
+Gongyu Ni, Davide Ferrari, Lester Ho, and Michele Amoretti.
+\newblock Advanced scheduling strategies for distributed quantum computing
+  jobs.
+\newblock \emph{Computer Networks}, 288, 2026.
+
+\bibitem[Nielsen and Chuang(2010)]{nielsen2010quantum}
+Michael~A. Nielsen and Isaac~L. Chuang.
+\newblock \emph{Quantum Computation and Quantum Information: 10th Anniversary
+  Edition}.
+\newblock Cambridge University Press, 2010.
+
+\bibitem[Niu and Todri-Sanial(2023)]{niu2023multiprogramming}
+Siyuan Niu and Aida Todri-Sanial.
+\newblock Enabling multi-programming mechanism for quantum computing in the
+  {NISQ} era.
+\newblock \emph{Quantum}, 7:\penalty0 925, 2023.
+
+\bibitem[Ohkura et~al.(2022)Ohkura, Satoh, and Van~Meter]{ohkura2022palloq}
+Yasuhiro Ohkura, Takahiko Satoh, and Rodney Van~Meter.
+\newblock Simultaneous execution of quantum circuits on current and near-future
+  {NISQ} systems.
+\newblock \emph{IEEE Transactions on Quantum Engineering}, 3:\penalty0 1--10,
+  2022.
+
+\bibitem[Orenstein and Chaudhary(2024)]{orenstein2024qgroup}
+Aaron Orenstein and Vipin Chaudhary.
+\newblock {QGroup}: Parallel quantum job scheduling using dynamic programming.
+\newblock In \emph{Proceedings of the IEEE International Conference on Quantum
+  Computing and Engineering (QCE)}, pages 990--999, 2024.
+
+\bibitem[Peng et~al.(2020)Peng, Harrow, Ozols, and Wu]{peng2020simulating}
+Tianyi Peng, Aram~W. Harrow, Maris Ozols, and Xiaodi Wu.
+\newblock Simulating large quantum circuits on a small quantum computer.
+\newblock \emph{Physical Review Letters}, 125\penalty0 (15):\penalty0 150504,
+  2020.
+
+\bibitem[Pham et~al.(2026)Pham, Nguyen, and Le-Trung]{pham2026qcoem}
+Tam~N. Pham, Hoa~T. Nguyen, and Quan Le-Trung.
+\newblock {QCOEM}: Quantum cloud orchestration with evolutionary
+  multi-objective optimization, 2026.
+
+\bibitem[Phan et~al.(2026)Phan, Huynh, Usman, and Nguyen]{phan2026qrlq}
+An~N.~H. Phan, Dang~Van Huynh, Muhammad Usman, and Hoa~T. Nguyen.
+\newblock Quantum reinforcement learning for cost and delay tradeoffs in
+  quantum cloud orchestration, 2026.
+
+\bibitem[Pinedo(2016)]{pinedo2016scheduling}
+Michael~L. Pinedo.
+\newblock \emph{Scheduling: Theory, Algorithms, and Systems}.
+\newblock Springer, 5 edition, 2016.
+
+\bibitem[Piveteau and Sutter(2024)]{piveteau2024knitting}
+Christophe Piveteau and David Sutter.
+\newblock Circuit knitting with classical communication.
+\newblock \emph{IEEE Transactions on Information Theory}, 70\penalty0
+  (4):\penalty0 2734--2745, 2024.
+
+\bibitem[Potts and Kovalyov(2000)]{potts2000batching}
+Chris~N. Potts and Mikhail~Y. Kovalyov.
+\newblock Scheduling with batching: A review.
+\newblock \emph{European Journal of Operational Research}, 120\penalty0
+  (2):\penalty0 228--249, 2000.
+
+\bibitem[Preskill(2018)]{preskill2018nisq}
+John Preskill.
+\newblock Quantum computing in the {NISQ} era and beyond.
+\newblock \emph{Quantum}, 2:\penalty0 79, 2018.
+
+\bibitem[{Qiskit addons team}(2024)]{qiskitaddoncutting}
+{Qiskit addons team}.
+\newblock Qiskit addon: circuit cutting ({qiskit-addon-cutting}).
+\newblock \url{https://github.com/Qiskit/qiskit-addon-cutting}, 2024.
+\newblock Accessed \todo{access date}.
+
+\bibitem[{Quantinuum}(2026)]{pytketqiskit}
+{Quantinuum}.
+\newblock pytket-qiskit: Qiskit extension for pytket (crosstalk noise model for
+  aerbackend).
+\newblock \url{https://docs.quantinuum.com/tket/extensions/pytket-qiskit/},
+  2026.
+\newblock Accessed 2026-11-11.
+
+\bibitem[Quetschlich et~al.(2023)Quetschlich, Burgholzer, and
+  Wille]{quetschlich2023mqtbench}
+Nils Quetschlich, Lukas Burgholzer, and Robert Wille.
+\newblock {MQT Bench}: Benchmarking software and design automation tools for
+  quantum computing.
+\newblock \emph{Quantum}, 7:\penalty0 1062, 2023.
+
+\bibitem[Ravi et~al.(2021{\natexlab{a}})Ravi, Smith, Gokhale, and
+  Chong]{ravi2021iiswc}
+Gokul~Subramanian Ravi, Kaitlin~N. Smith, Pranav Gokhale, and Frederic~T.
+  Chong.
+\newblock Quantum computing in the cloud: Analyzing job and machine
+  characteristics.
+\newblock In \emph{Proceedings of the IEEE International Symposium on Workload
+  Characterization (IISWC)}, 2021{\natexlab{a}}.
+
+\bibitem[Ravi et~al.(2021{\natexlab{b}})Ravi, Smith, Murali, and
+  Chong]{ravi2021adaptive}
+Gokul~Subramanian Ravi, Kaitlin~N. Smith, Prakash Murali, and Frederic~T.
+  Chong.
+\newblock Adaptive job and resource management for the growing quantum cloud.
+\newblock In \emph{Proceedings of the IEEE International Conference on Quantum
+  Computing and Engineering (QCE)}, pages 301--312, 2021{\natexlab{b}}.
+
+\bibitem[Schulz et~al.(2022)Schulz, Ruefenacht, Kranzlm{\"u}ller, and
+  Schulz]{schulz2022software}
+Martin Schulz, Martin Ruefenacht, Dieter Kranzlm{\"u}ller, and Laura~Brandon
+  Schulz.
+\newblock Accelerating {HPC} with quantum computing: It is a software challenge
+  too.
+\newblock \emph{Computing in Science \& Engineering}, 24\penalty0 (4):\penalty0
+  60--64, 2022.
+
+\bibitem[Seitz et~al.(2023)Seitz, Geiger, and Mendl]{seitz2023milq}
+Philipp Seitz, Manuel Geiger, and Christian~B. Mendl.
+\newblock Multithreaded parallelism for heterogeneous clusters of {QPUs}, 2023.
+
+\bibitem[Seitz et~al.(2024)Seitz, Geiger, Ufrecht, Plinge, Mutschler, Scherer,
+  and Mendl]{seitz2024scimmilq}
+Philipp Seitz, Manuel Geiger, Christian Ufrecht, Axel Plinge, Christopher
+  Mutschler, Daniel~D. Scherer, and Christian~B. Mendl.
+\newblock {SCIM MILQ}: An {HPC} quantum scheduler.
+\newblock In \emph{Proceedings of the IEEE International Conference on Quantum
+  Computing and Engineering (QCE)}, pages 292--298, 2024.
+
+\bibitem[Tang et~al.(2021)Tang, Tomesh, Suchara, Larson, and
+  Martonosi]{tang2021cutqc}
+Wei Tang, Teague Tomesh, Martin Suchara, Jeffrey Larson, and Margaret
+  Martonosi.
+\newblock {CutQC}: Using small quantum computers for large quantum circuit
+  evaluations.
+\newblock In \emph{Proceedings of the 26th ACM International Conference on
+  Architectural Support for Programming Languages and Operating Systems
+  (ASPLOS)}, pages 473--486, 2021.
+
+\bibitem[Tannu and Qureshi(2019)]{tannu2019notall}
+Swamit~S. Tannu and Moinuddin~K. Qureshi.
+\newblock Not all qubits are created equal: A case for variability-aware
+  policies for {NISQ}-era quantum computers.
+\newblock In \emph{Proceedings of the 24th International Conference on
+  Architectural Support for Programming Languages and Operating Systems
+  (ASPLOS)}, pages 987--999, 2019.
+
+\bibitem[Uzsoy(1994)]{uzsoy1994single}
+Reha Uzsoy.
+\newblock Scheduling a single batch processing machine with non-identical job
+  sizes.
+\newblock \emph{International Journal of Production Research}, 32\penalty0
+  (7):\penalty0 1615--1635, 1994.
+
+\bibitem[Wack et~al.(2021)Wack, Paik, Javadi-Abhari, Jurcevic, Faro, Gambetta,
+  and Johnson]{wack2021quality}
+Andrew Wack, Hanhee Paik, Ali Javadi-Abhari, Petar Jurcevic, Ismael Faro,
+  Jay~M. Gambetta, and Blake~R. Johnson.
+\newblock Quality, speed, and scale: three key attributes to measure the
+  performance of near-term quantum computers, 2021.
+
+\bibitem[Wang et~al.(2024)Wang, Das, and Nair]{wang2024qoncord}
+Meng Wang, Poulami Das, and Prashant~J. Nair.
+\newblock {Qoncord}: A multi-device job scheduling framework for variational
+  quantum algorithms.
+\newblock In \emph{Proceedings of the 57th IEEE/ACM International Symposium on
+  Microarchitecture (MICRO)}, 2024.
+
+\bibitem[Wilcoxon(1945)]{wilcoxon1945individual}
+Frank Wilcoxon.
+\newblock Individual comparisons by ranking methods.
+\newblock \emph{Biometrics Bulletin}, 1\penalty0 (6):\penalty0 80--83, 1945.
+
+\bibitem[Wohlin(2014)]{wohlin2014snowballing}
+Claes Wohlin.
+\newblock Guidelines for snowballing in systematic literature studies and a
+  replication in software engineering.
+\newblock In \emph{Proceedings of the 18th International Conference on
+  Evaluation and Assessment in Software Engineering (EASE)}, pages 38:1--38:10,
+  2014.
+
+\bibitem[Yoo et~al.(2003)Yoo, Jette, and Grondona]{yoo2003slurm}
+Andy~B. Yoo, Morris~A. Jette, and Mark Grondona.
+\newblock {SLURM}: Simple {Linux} utility for resource management.
+\newblock In \emph{Job Scheduling Strategies for Parallel Processing (JSSPP)},
+  pages 44--60. Springer, 2003.
+
+\bibitem[Zhou et~al.(2025)Zhou, Gan, Shen, Liu, Messel, and
+  Qian]{zhou2025qucloudsim}
+R. Zhou, Y. Gan, L. Shen, Y. Liu, M. Messel, and C. Qian.
+\newblock {QuCloudSim}: A customizable discrete event simulator for quantum
+  cloud computing environment.
+\newblock In \emph{Proceedings of the International Conference on Quantum
+  Communications, Networking, and Computing (QCNC)}, pages 58--65, 2025.
+
+\end{thebibliography}
