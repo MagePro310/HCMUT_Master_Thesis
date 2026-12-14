@@ -1,0 +1,3 @@
+[submodule "qc_scheduling_benchmark"]
+	path = qc_scheduling_benchmark
+	url = https://github.com/MagePro310/Simulation_Quantum_Scheduling.git
